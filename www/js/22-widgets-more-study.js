@@ -89,7 +89,7 @@ const vf=document.createElement('input');vf.type='file';vf.accept='video/*';vf.i
 vf.onchange=async()=>{const f=vf.files[0];vf.value='';if(!f)return;const id=uid();try{await vput('vid:'+id,f);const n=NN();n.blocks.push({t:'vid',id,name:f.name,x:''});save();document.querySelectorAll('.bm').forEach(x=>x.remove());render();toast('Видео добавлено')}catch(err){toast('Не удалось сохранить видео')}};
 /* общий render */
 const NV=[['home','🏠','Главная'],['sched','📅','Учёба'],['trk','🔥','Трекер'],['notes','📝','Заметки'],['more','⋯','Ещё']];let pt=null;
-function post(){document.body.dataset.nav=S.navPos||'bottom';document.body.dataset.fab=S.fabOff?'off':'on';const n=$('#nav');if(!n)return;if(ST3.includes(ui.tab))ui.ls=ui.tab;const act=(ST3.includes(ui.tab)||['cards','quiz','sr'].includes(ui.tab))?'sched':(['trk','mood','dg','wk'].includes(ui.tab)?'trk':(['home','notes'].includes(ui.tab)?ui.tab:'more'));
+function post(){document.body.dataset.nav=S.navPos||'bottom';document.body.dataset.fab=S.fabOff?'off':'on';const n=$('#nav');if(!n)return;if(ST3.includes(ui.tab))ui.ls=ui.tab;const act=(ST3.includes(ui.tab)||['cards','quiz','sr'].includes(ui.tab))?'sched':(['trk','mood','plan','wk'].includes(ui.tab)?'trk':(['home','notes'].includes(ui.tab)?ui.tab:'more'));
 n.innerHTML=NV.map(([k,i,t])=>`<button class="${act==k?'on':''}" data-a="tab:${k=='sched'?(ui.ls||'sched'):k}"><b>${i}</b>${t}</button>`).join('');
 if(!document.getElementById('nvh')){const h=document.createElement('div');h.id='nvh';document.body.appendChild(h)}
 const app=$('#app');if(app&&ST3.includes(ui.tab)){app.insertAdjacentHTML('afterbegin',`<div class="seg">${SEG.map(([k,v])=>`<button class="${ui.tab==k?'on':''}" data-sv="${k}">${v}</button>`).join('')}</div>`)}hyd()}

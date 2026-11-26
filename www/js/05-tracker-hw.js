@@ -1,7 +1,7 @@
 /* ===== v7: Трекер, правка ДЗ, автодедлайн, анимации ===== */
 document.head.insertAdjacentHTML('beforeend',`<style>
 body{background:radial-gradient(900px 500px at 0% -10%,#2a1b6e66,transparent),radial-gradient(700px 500px at 100% 0%,#ff5e6226,transparent),var(--bg);background-attachment:fixed}
-.card{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+
 @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .enter>*{animation:up .45s cubic-bezier(.2,.8,.2,1) both}.enter>*:nth-child(2){animation-delay:.05s}.enter>*:nth-child(3){animation-delay:.1s}.enter>*:nth-child(4){animation-delay:.15s}.enter>*:nth-child(n+5){animation-delay:.2s}
 .enter .tk{animation:up .4s both;animation-delay:calc(var(--i)*35ms)}

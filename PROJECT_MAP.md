@@ -44,7 +44,7 @@
 Разделы: v7: Трекер, правка ДЗ, автодедлайн, анимации · HW: auto deadline + edit · actions
 Функции: gapTime, flameCheck, streak, celebrate, trkV, tkForm, trkNotifs, nearPZ, autoDue, syncDue, hwEditV
 
-### js/06-stats-focus.js (86 стр., 17 КБ)
+### js/06-stats-focus.js (85 стр., 17 КБ)
 Разделы: v8: графон + этап 2 · быстрое добавление ДЗ · статистика · палитра, фокус, свайпы, рипл · действия v8
 Функции: sumTxt, topx, qparse, maxSt, statV, dgV, palette, focusMode
 
@@ -126,5 +126,17 @@
 ### js/26-tracker-unified-backup.js (58 стр., 12 КБ)
 Разделы: карточки и тесты, тренировка дня · единый «Трекер»: привычки, настроение, цели, тренировки · рычаг у всех блоков · плашка форматирования при выделении (как в Telegram) · экономия заряда, резервная копия · общий render
 Функции: sameDay, nextW, wkCard, ceOf, showSb, zread, bkOut, bkIn
+
+### js/27-planer.js (98 стр., 12 КБ)
+Разделы: Планёр: задачи, медали, ссылки на подприложения · вкладка «plan» и вставки в главную / расписание / Ещё
+Функции: wkNext, openLink, card, form, readForm, planV, mini
+
+### js/28-export-fix.js (20 стр., 2 КБ)
+Разделы: Экспорт JSON: все фото/файлы вместе с данными; импорт без потерь
+Функции: collect, getB
+
+### js/29-motion.js (15 стр., 1 КБ)
+Разделы: Плавные анимации: только opacity/transform, выключаются в «экономии заряда»
+Функции: enter
 
 <!-- INDEX:END -->

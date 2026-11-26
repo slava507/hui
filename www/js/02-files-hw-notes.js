@@ -54,7 +54,7 @@ else if(e.key=='Backspace'&&!c.textContent&&n.blocks.length>1){e.preventDefault(
 document.addEventListener('change',async e=>{const t=e.target,id=t.id;
 if(id=='nsubj'){NN().sub=t.value;save();return}
 if(id=='hwadd'||id=='nimg'||id=='nfile'){e.stopImmediatePropagation();try{const fs=await addFiles(t.files);if(id=='hwadd'){const x=S.hw.find(y=>y.id==ui.hwo);x.files=[...(x.files||[]),...fs]}else NN().blocks.push(...fs.map(f=>({t:isImg(f.n)?'im':'fl',fid:f.k,n:f.n,l:0})));if(save())toast('✓ Файлов добавлено: '+fs.length)}catch(x){toast('⚠ '+x.message)}render();return}
-if(id=='imp'&&t.files[0]){e.stopImmediatePropagation();try{const j=JSON.parse(await t.files[0].text());for(const[k,v]of Object.entries(j._files||{}))await fput(k,d2b(v));delete j._files;S=Object.assign(S,j);save();render();toast('✓ Импортировано')}catch(x){toast('⚠ Не тот файл')}}},true);
+if(id=='imp'&&t.files[0]){e.stopImmediatePropagation();try{await window.importAll(t.files[0]);t.value=''}catch(x){toast('⚠ Не тот файл: '+(x.message||x))}}},true);
 document.addEventListener('click',async ev=>{const t=ev.target,fb=t.closest('[data-f]');
 if(fb){document.execCommand(fb.dataset.f,false,fb.dataset.v||null);const c=getSelection().anchorNode?.parentElement?.closest('.ce');if(c)sv(c);return}
 const el=t.closest('[data-a]');
