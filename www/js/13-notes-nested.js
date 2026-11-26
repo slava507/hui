@@ -1,0 +1,37 @@
+/* ===== v15: Notion — вложенные блоки, колонки, импорт/экспорт, категории ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.colsb{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0}.colb{min-width:0}.nhr{border:0;border-top:1px solid var(--bd);margin:14px 0}
+.nim{margin:8px 0}.nim img{max-width:100%;border-radius:12px}.nim figcaption{opacity:.6;font-size:13px;margin-top:4px}
+.ntbl{border-collapse:collapse;width:100%}.ntbl td,.ntbl th{border:1px solid var(--bd);padding:8px;text-align:left;vertical-align:top}.tblw{overflow-x:auto;margin:8px 0}
+.coi2{font-size:22px;padding:0 4px}.nx{opacity:.3;padding:0 8px;min-height:28px;border:0}.nadd{opacity:.5;margin:4px 0}
+.ce3{outline:0;flex:1;min-height:24px;padding:6px 4px;word-break:break-word}.ce3:focus{background:#ffffff0a;border-radius:8px}.ce3.done{text-decoration:line-through;color:var(--mu)}.tgi{padding-left:4px}</style>`);
+Object.assign(ui,{cp:null,nc:'main',nrep:''});
+const gp=(n,p)=>String(p).split('.').map(Number).reduce((a,k,i)=>i?a.ch[k]:n.blocks[k],null);
+const ga=(n,p)=>{const k=String(p).split('.').map(Number);if(k.length==1)return[n.blocks,k[0]];let b=n.blocks[k[0]];for(let i=1;i<k.length-1;i++)b=b.ch[k[i]];return[b.ch,k[k.length-1]]};
+const walk=(a,f)=>(a||[]).forEach(b=>{f(b);walk(b.ch,f)});
+function leaf(b,p){const nx=p.includes('.')?`<button class="chip nx" data-a="nbx:${p}">✕</button>`:'',l=(b.l||0)*18;
+if(b.t=='hr')return'<hr class="nhr">';
+if(b.t=='lk'){const[k,id]=b.ref.split(':'),o=k=='n'?S.notes.find(x=>x.id==id):S.hw.find(x=>x.id==id);return`<div class="blk" style="margin-left:${l}px">${!o?'<span class="mu">ссылка удалена</span>':k=='n'?(b.ico?`<button class="pl ico" data-a="open:${id}">${o.ic||'📄'}</button>`:`<button class="pl" data-a="open:${id}"><span class="pi">${o.ic||'📄'}</span><span>${esc(o.title||'Без названия')}</span></button>`):`<button class="pl" data-a="hwo:${id}"><span class="pi">📚</span><span>${esc(o.title)}</span></button>`}${nx}</div>`}
+if(b.t=='im')return`<figure class="nim"><img ${b.fid?`data-fid="${b.fid}"`:`src="${esc(b.u||'')}"`} loading="lazy">${b.cap?`<figcaption>${esc(b.cap)}</figcaption>`:''}</figure>`;
+if(b.t=='co'){const k=b.cs||COL[b.cc||0];return`<div class="cob" style="background:${k};color:${ctr(k)}"><span class="coi2">${b.ci||'💡'}</span><div class="ce3" contenteditable data-p="${p}">${b.x||''}</div></div>`}
+const pre=b.t=='ul'?'<span>•</span>':b.t=='td'?`<input type="checkbox" data-a="nck:${p}" ${b.c?'checked':''}>`:'';
+return`<div class="blk" style="margin-left:${l}px">${pre}<div class="ce3 ${b.t=='h1'?'h1':b.t=='h2'?'h2':''}${b.c?' done':''}" contenteditable data-p="${p}">${b.x||''}</div>${nx}</div>`}
+function nbn(b,p){
+if(b.t=='cols'){if(!b.ch)b.ch=[{t:'col',w:1,ch:[{t:'t',x:''}]},{t:'col',w:1,ch:[{t:'t',x:''}]}];return`<div class="colsb">${b.ch.map((c,ci)=>`<div class="colb" style="flex:${c.w||1} 1 ${Math.round((c.w||1)*170)}px">${(c.ch||[]).map((k,j)=>nbn(k,`${p}.${ci}.${j}`)).join('')}<button class="chip nadd" data-a="nba:${p}.${ci}">＋</button></div>`).join('')}</div>`}
+if(b.t=='tbl')return`<div class="tblw"><table class="ntbl"><thead><tr>${b.hd.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+if(b.t=='tg')return`<div class="tgl${b.o?' open':''}"><div class="row" style="align-items:flex-start"><button class="tga" data-a="tgn:${p}">▶</button><div class="ce3 ${b.h==1?'h1':b.h==2?'h2':''}" contenteditable data-p="${p}">${b.x||''}</div></div><div class="tgbody"><div><div class="tgi">${(b.ch||[]).map((k,j)=>nbn(k,`${p}.${j}`)).join('')}<button class="chip nadd" data-a="nba:${p}">＋</button></div></div></div></div>`;
+return leaf(b,p)}
+const nest=b=>['cols','hr','tbl'].includes(b.t)||(b.t=='tg'&&b.ch)||(b.t=='im'&&b.u&&!b.fid)||(b.t=='co'&&b.cs);
+const _nbo=nb;nb=function(b,i){if(!nest(b))return _nbo(b,i);const l=(b.l||0)*20;return`<div class="blk" style="margin-left:${l}px"><div style="flex:1;min-width:0">${nbn(b,String(i))}</div><button class="chip" style="border:0" data-a="bm:${i}">⋮</button></div>${ui.bm===i?`<div class="row wrap bmenu" style="margin-left:${l}px"><button class="chip" data-a="bmv:${i}:-1">↑</button><button class="chip" data-a="bmv:${i}:1">↓</button><button class="chip" data-a="brm:${i}">🗑</button></div>`:''}`};
+/* редактирование вложенных блоков */
+const pfocus=p=>setTimeout(()=>document.querySelector(`.ce3[data-p="${p}"]`)?.focus(),0);
+function nEnter(e,c){const n=NN(),p=c.dataset.p,[arr,i]=ga(n,p),b=arr[i];e.preventDefault();arr.splice(i+1,0,{t:['ul','td'].includes(b.t)?b.t:'t',x:''});save();render();pfocus(p.replace(/\d+$/,i+1))}
+function nBack(e,c){const n=NN(),p=c.dataset.p,[arr,i]=ga(n,p),b=arr[i];if(c.textContent||b.t=='tg'||b.ch)return;e.preventDefault();arr.splice(i,1);if(!arr.length)arr.push({t:'t',x:''});save();render();pfocus(p.replace(/\d+$/,Math.max(0,i-(arr.length>i?0:1))))}
+document.addEventListener('keydown',e=>{const c=e.target;if(!c.classList?.contains('ce3'))return;if(e.key=='Enter'&&!e.shiftKey)nEnter(e,c);else if(e.key=='Backspace')nBack(e,c)},true);
+document.addEventListener('beforeinput',e=>{const c=e.target;if(!c.classList?.contains('ce3'))return;if(e.inputType=='insertParagraph')nEnter(e,c);else if(e.inputType=='deleteContentBackward')nBack(e,c)},true);
+document.addEventListener('input',e=>{const c=e.target;if(c.classList?.contains('ce3')){const n=NN();if(n){gp(n,c.dataset.p).x=c.innerHTML;save()}}});
+document.addEventListener('focusin',e=>{if(e.target.classList?.contains('ce3')){document.body.classList.add('typing');ui.cp=e.target.dataset.p}});
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s||!s.rangeCount)return;const r=s.getRangeAt(0),e=r.startContainer.nodeType==3?r.startContainer.parentElement:r.startContainer,c=e&&e.closest&&e.closest('.ce3');if(!c)return;const pre=document.createRange();pre.selectNodeContents(c);pre.setEnd(r.startContainer,r.startOffset);ui.sr={p:c.dataset.p,np:1,off:pre.toString().length,b:+String(c.dataset.p).split('.')[0]}});
+const _im=insMention;insMention=function(id,ico){const sr=ui.sr;if(!(sr&&sr.np))return _im(id,ico);const n=NN(),t=S.notes.find(x=>x.id==id),c=document.querySelector(`.ce3[data-p="${sr.p}"]`);if(!n||!t||!c)return false;const sp=document.createElement('span');sp.className='pm';sp.contentEditable='false';sp.dataset.n=id;sp.dataset.m=ico?1:0;sp.textContent=(t.ic||'📄')+(ico?'':' '+(t.title||'Без названия'));const r=rngAt(c,sr.off);r.insertNode(document.createTextNode('\u00a0'));r.insertNode(sp);gp(n,sr.p).x=c.innerHTML;ui.lp=false;return true};
+function askText(m,d=''){return new Promise(r=>{const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:#0008;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px';o.innerHTML=`<div class="card" style="max-width:340px;width:100%;background:var(--bg)"><div style="margin-bottom:8px">${esc(m)}</div><input id="atx" value="${esc(d)}"><div class="row" style="margin-top:10px"><button data-k="1">OK</button><button class="g" data-k="0">Отмена</button></div></div>`;o.onclick=e=>{const k=e.target.closest('[data-k]');if(k||e.target===o){const v=o.querySelector('#atx').value.trim();o.remove();r(k&&k.dataset.k=='1'&&v?v:null)}};document.body.appendChild(o);o.querySelector('#atx').focus()})}
+document.addEventListener('click',e=>{const a=e.target.closest('.ce a[href],.ce2 a[href],.ce3 a[href]');if(a&&!e.defaultPrevented){e.preventDefault();window.open(a.href,'_blank')}});
