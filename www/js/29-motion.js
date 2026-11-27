@@ -10,5 +10,5 @@ const key=()=>ui.tab+'|'+(ui.note||'')+'|'+(ui.wk?ui.wk.mode+ui.wk.id:'')+'|'+(u
 function enter(){const app=document.querySelector('#app');if(!app||!app.animate||document.body.classList.contains('eco')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  app.animate([{opacity:.0},{opacity:1}],{duration:180,easing:'ease-out'});
  [...app.querySelectorAll(':scope > .card, :scope > .row, :scope > .seg, :scope > div > .card')].slice(0,9).forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:320,delay:i*28,easing:EASE,fill:'backwards'}))}
-const _r=render;render=function(){const r=_r.apply(this,arguments);try{const k=key();if(k!==last){last=k;enter()}}catch(e){}return r};
+/* вход экранов теперь делает 34-alive.js */
 })();

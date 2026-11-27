@@ -14,7 +14,7 @@ const DF=[[1,'Лёгкая'],[2,'Средняя'],[3,'Сложная']],SC=[['i'
 const LT=[['sched','📅 Расписание'],['hw','📚 ДЗ'],['study3','🎓 Предметы'],['trk','🔥 Привычки'],['mood','🌤 Настроение'],['wk','🏋 Тренировки (список)'],['notes','📝 Заметки'],['cards','🗂 Карточки'],['quiz','🧪 Тесты'],['sr','🧠 Повторение'],['fin','💰 Финансы'],['boards','🗂️ Доски'],['graph','🕸 Граф связей'],['sparks','✨ Искры'],['stat','📊 Статистика'],['dg','📔 Дневник'],['files','📁 Файлы'],['tpl','📄 Шаблоны'],['rnd','🎲 Рандомайзер']];
 const td=()=>ymd(new Date());
 const pts=t=>(t.df||1)+(t.ur||1)+(t.sc=='i'?2:t.sc=='g'?1:0);
-const medal=t=>{const p=pts(t);return p>=6?'🥇':p>=4?'🥈':'🥉'};
+const medal=t=>{const p=pts(t);return p>=6?'🥇':p>=4?'🥈':'🥉'};window.planMedal=medal;
 const wkDays=()=>(S.wk||[]).filter(w=>!w.rd);
 const wkName=w=>w?(w.pg?w.pg+' · ':'')+w.n:'удалено';
 function wkNext(){try{for(const p of pgs()){const w=p.d.find(x=>!wdn2(x)&&!x.rd);if(w)return w}}catch(e){}return wkDays().find(x=>!wdn2(x))||null}
@@ -36,7 +36,7 @@ function card(t){const wkd=t.lnk&&t.lnk.k=='wk'&&S.wk.find(w=>w.id==t.lnk.id),ok
  ${t.txt?`<div style="margin-top:6px;white-space:pre-wrap">${esc(t.txt)}</div>`:''}
  ${t.prog?`<div class="bar" style="background:var(--bd);margin-top:8px"><i style="width:${Math.min(100,t.prog.v/(t.prog.t||1)*100)}%"></i></div><div class="plch"><button class="chip" data-pl="pv:${t.id}:-1">−</button><span class="mu" style="align-self:center">${t.prog.v}/${t.prog.t}</span><button class="chip" data-pl="pv:${t.id}:1">＋1</button></div>`:''}
  ${(t.todo||[]).map((x,i)=>`<label class="pltd"><input type="checkbox" data-pl="ti:${t.id}:${i}" ${x.d?'checked':''}><span class="${x.d?'pldn':''}">${esc(x.t)}</span></label>`).join('')}
- ${t.lnk?`<button class="chip plk" data-pl="go:${t.id}">🔗 ${esc(linkTxt(t.lnk))}</button>`:''}
+ 
  <div class="plch"><button class="chip" data-pl="ed:${t.id}">✏️</button><button class="chip" data-pl="rm:${t.id}">🗑</button></div></div></div>`}
 
 const chips=(arr,cur,key)=>`<div class="plch">${arr.map(([v,n])=>`<button class="chip${cur==v?' on':''}" data-pl="set:${key}:${v}">${n}</button>`).join('')}</div>`;
@@ -46,20 +46,17 @@ function form(){const d=ui.pld,wk=wkDays(),lk=d.lnk||{k:''},lsel=lk.k=='tab'?'ta
  <label>Сложность</label>${chips(DF,d.df,'df')}<label>Масштаб</label>${chips(SC,d.sc,'sc')}<label>Срочность</label>${chips(UR,d.ur,'ur')}
  <div class="row"><label style="flex:1">Дата<input id="pl_d" type="date" value="${d.due||''}"></label><label style="flex:1">Время<input id="pl_tm" type="time" value="${d.tm||''}"></label></div>
  <label>To-do (по строке на пункт)<textarea id="pl_td" rows="3">${esc(d.todoTxt)}</textarea></label>
- <label>Ссылка на подприложение<select id="pl_lk"><option value="">— без ссылки</option>${LT.map(([k,n])=>`<option value="tab:${k}"${lsel=='tab:'+k?' selected':''}>${n}</option>`).join('')}<option value="wknext"${lsel=='wknext'?' selected':''}>🏋 Тренировка дня (ближайшая)</option><option value="wk"${lsel=='wk'?' selected':''}>🏋 Конкретный день тренировки…</option><option value="note"${lsel=='note'?' selected':''}>📝 Конкретная заметка…</option></select></label>
- ${lsel=='wk'?`<label>День тренировки<select id="pl_lw">${wk.map(w=>`<option value="${w.id}"${lk.id==w.id?' selected':''}>${esc(wkName(w))}</option>`).join('')||'<option value="">Тренировок нет</option>'}</select></label>`:''}
- ${lsel=='note'?`<label>Заметка<select id="pl_ln">${S.notes.map(n=>`<option value="${n.id}"${lk.id==n.id?' selected':''}>${esc(n.title||'Без названия')}</option>`).join('')}</select></label>`:''}
  <div class="row" style="margin-top:12px"><button data-pl="save" style="flex:1">Сохранить</button><button class="g" data-pl="cancel">Отмена</button></div></div>`}
 function readForm(){const d=ui.pld,v=id=>document.getElementById(id)?.value;if(v('pl_n')!=null){d.n=v('pl_n');d.txt=v('pl_t')||'';d.due=v('pl_d')||'';d.tm=v('pl_tm')||'';d.todoTxt=v('pl_td')||'';const s=v('pl_lk')||'';
   if(!s)d.lnk=null;else if(s.startsWith('tab:'))d.lnk={k:'tab',tab:s.slice(4)};else if(s=='wknext')d.lnk={k:'wknext'};else if(s=='wk'){const w=v('pl_lw')||(wkDays()[0]||{}).id;d.lnk=w?{k:'wk',id:w}:{k:'wk',id:''}}else if(s=='note'){const n=v('pl_ln')||(S.notes[0]||{}).id;d.lnk={k:'note',id:n}}}}
 
-function planV(){const f=ui.plfl||'act',d=td(),all=S.plan;
+function planV(){const f=ui.plfl||'act',d=ui.pldd||td(),all=S.plan;
  let L=all.filter(t=>f=='done'?(t.done||(t.prog&&t.prog.v>=t.prog.t)):f=='day'?(!t.done&&(t.due==d||(!t.due&&false))):!t.done&&!(t.prog&&t.prog.v>=t.prog.t));
  L.sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:pts(b)-pts(a));
  const cnt=k=>k=='done'?all.filter(t=>t.done||(t.prog&&t.prog.v>=t.prog.t)).length:k=='day'?all.filter(t=>!t.done&&t.due==d).length:all.filter(t=>!t.done&&!(t.prog&&t.prog.v>=t.prog.t)).length;
  return`<div class="row sp"><h1>Планёр</h1><button data-pl="new">＋ Задача</button></div><div class="mu" style="margin-bottom:8px">🥇 ${all.filter(t=>!t.done&&medal(t)=='🥇').length} · 🥈 ${all.filter(t=>!t.done&&medal(t)=='🥈').length} · 🥉 ${all.filter(t=>!t.done&&medal(t)=='🥉').length}</div>
- ${ui.plf?form():''}<div class="row wrap" style="margin:8px 0">${[['act','Все'],['day','Сегодня'],['done','Готово']].map(([k,v])=>`<button class="chip${f==k?' on':''}" data-pl="f:${k}">${v} ${cnt(k)}</button>`).join('')}</div>
- ${L.map(card).join('')||'<div class="card mu">Здесь пока пусто</div>'}`}
+ ${ui.plf?form():''}<div class="row wrap" style="margin:8px 0">${[['act','Все'],['day',d==td()?'Сегодня':fdate(d)],['done','Готово']].map(([k,v])=>`<button class="chip${f==k?' on':''}" data-pl="f:${k}">${v} ${cnt(k)}</button>`).join('')}</div>
+ ${f=='day'?`<div class="row sp plnav"><button class="g sm" data-pl="dd:-1">‹</button><label style="margin:0;flex:1;text-align:center"><input id="pl_dsel" type="date" value="${d}" style="text-align:center;font-weight:700"></label><button class="g sm" data-pl="dd:1">›</button>${d!=td()?'<button class="chip" data-pl="dd:0">Сегодня</button>':''}</div>`:''}${L.map(card).join('')||'<div class="card mu">Здесь пока пусто</div>'}`}
 
 const dayList=dd=>S.plan.filter(t=>t.due==dd&&!t.done).sort((a,b)=>(a.tm||'')<(b.tm||'')?-1:1);
 function mini(dd,title){const L=dayList(dd).slice(0,5);if(!L.length&&dd!=td())return'';return`<div class="card" data-pl="open"><div class="row sp"><b>🏆 ${title}</b><span class="mu">${dayList(dd).length}</span></div>${L.map(t=>`<div class="row sp" style="margin:5px 0"><span>${medal(t)} ${esc(t.n)}</span><span class="mu">${t.tm||''}</span></div>`).join('')||'<div class="mu">На сегодня задач нет</div>'}</div>`}
@@ -68,7 +65,7 @@ window.planCard=mini;
 document.addEventListener('click',e=>{const el=e.target.closest?.('[data-pl]');if(!el)return;e.stopPropagation();e.preventDefault();
  const[a,p,q]=el.dataset.pl.split(':'),T=id=>S.plan.find(t=>t.id==id);
  if(a=='open'){ui.tab='plan';ui.note=null;ui.form=false;return render()}
- if(a=='new'){ui.plf='new';ui.pld={n:'',txt:'',df:2,sc:'h',ur:1,due:ui.plfl=='day'?td():'',tm:'',todoTxt:'',lnk:null};return render()}
+ if(a=='new'){ui.plf='new';ui.pld={n:'',txt:'',df:2,sc:'h',ur:1,due:ui.plfl=='day'?(ui.pldd||td()):'',tm:'',todoTxt:'',lnk:null};return render()}
  if(a=='ed'){const t=T(p);if(!t)return;ui.plf=t.id;ui.pld={n:t.n,txt:t.txt||'',df:t.df,sc:t.sc,ur:t.ur,due:t.due||'',tm:t.tm||'',todoTxt:(t.todo||[]).map(x=>x.t).join('\n'),lnk:t.lnk||null};return render()}
  if(a=='cancel'){ui.plf=null;return render()}
  if(a=='set'){readForm();ui.pld[p]=+q||q;return render()}
@@ -76,6 +73,7 @@ document.addEventListener('click',e=>{const el=e.target.closest?.('[data-pl]');i
    todo=d.todoTxt.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>({t:s,d:!!(old&&(old.todo||[]).find(x=>x.t==s&&x.d))}));
   const o={n:d.n.trim(),txt:d.txt.trim(),df:d.df,sc:d.sc,ur:d.ur,due:d.due,tm:d.tm,todo,lnk:d.lnk&&(d.lnk.k=='tab'||d.lnk.id||d.lnk.k=='wknext')?d.lnk:null};
   if(old)Object.assign(old,o);else S.plan.unshift({id:uid(),done:false,doneAt:'',ts:Date.now(),...o});ui.plf=null;save();return render()}
+ if(a=='dd'){const x=new Date((ui.pldd||td())+'T00:00');if(+p==0)ui.pldd=td();else{x.setDate(x.getDate()+(+p));ui.pldd=ymd(x)}ui.plfl='day';return render()}
  if(a=='f'){ui.plfl=p;return render()}
  if(a=='tg'){const t=T(p);if(!t)return;const ok=t.prog?t.prog.v>=t.prog.t:t.done;if(t.prog){t.prog.v=ok?Math.max(0,t.prog.t-1):t.prog.t}t.done=!ok;t.doneAt=t.done?td():'';save();return render()}
  if(a=='ti'){const t=T(p);if(t&&t.todo[+q]){t.todo[+q].d=!t.todo[+q].d;save();render()}return}
@@ -84,6 +82,7 @@ document.addEventListener('click',e=>{const el=e.target.closest?.('[data-pl]');i
  if(a=='go'){const t=T(p);return t&&openLink(t.lnk)}
 },true);
 
+document.addEventListener('change',e=>{if(e.target.id=='pl_dsel'&&e.target.value){ui.pldd=e.target.value;ui.plfl='day';render()}});
 /* вкладка «plan» и вставки в главную / расписание / Ещё */
 const _r=render;render=function(){
  if(ui.tab=='plan'){const t='plan';ui.tab='more';try{_r.apply(this,arguments)}finally{ui.tab=t}
@@ -91,7 +90,7 @@ const _r=render;render=function(){
   document.body.classList.add('trk4');document.querySelectorAll('#nav button').forEach((b,i)=>b.classList.toggle('on',i==2));return}
  const r=_r.apply(this,arguments),app=document.querySelector('#app');
  try{if(app&&ui.tab=='home'){const h=app.querySelector('.card.hero');const html=mini(td(),'Планёр на сегодня');if(h)h.insertAdjacentHTML('afterend',html);else app.insertAdjacentHTML('beforeend',html)}
-  else if(app&&ui.tab=='sched'){const dd=ui.sel&&/^\d{4}-\d\d-\d\d$/.test(ui.sel)?ui.sel:td();app.insertAdjacentHTML('beforeend',mini(dd,'Планёр · '+fdate(dd)))}}catch(e){}
+  }catch(e){}
  return r};
 try{const g=G[1][1];if(!g.some(x=>x[0]=='tab:plan'))g.unshift(['tab:plan','🏆','Планёр','Задачи, медали, ссылки на подприложения']);if(!g.some(x=>x[0]=='tab:dg'))g.push(['tab:dg','📔','Дневник','Настроение и записи дня'])}catch(e){}
 })();
