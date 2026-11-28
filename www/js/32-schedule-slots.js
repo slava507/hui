@@ -10,10 +10,11 @@ const st=document.createElement('style');st.textContent=`
 .slt .sr .tt{font-size:11px;opacity:.75;line-height:1.25;text-align:center;white-space:nowrap}
 .slt .sr::after{content:"";flex:1;width:2px;margin-top:6px;border-radius:2px;background:linear-gradient(#7c6cff88,transparent);min-height:8px}
 .slt .sb{flex:1;min-width:0}
-.slt .it{padding:2px 0 2px 10px;border-left:3px solid var(--c,#7c6cff);margin:0}
+.slt .it{display:flex;gap:8px;align-items:flex-start;padding:2px 0 2px 10px;border-left:3px solid var(--c,#7c6cff);margin:0}
 .slt .it+.it{margin-top:10px;padding-top:10px;border-top:1px dashed #ffffff30;border-radius:0 0 0 0}
 .slt .it b{font-size:15px}.slt .sg{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px;background:#2f7bff;color:#fff;margin-right:6px;vertical-align:1px}
 .slt .it .row{margin-top:6px}
+.slt .itm{flex:1;min-width:0}.hwb{flex:none;align-self:center;width:48px;height:58px;border-radius:15px;border:1px solid #ffffff2a;background:linear-gradient(160deg,#7c6cff40,#c06bff26);color:#fff;font-size:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;box-shadow:0 4px 14px #7c6cff33}.hwb span{font-size:10px;font-weight:700;opacity:.9}.hwb:active{transform:scale(.9)}
 .slt.mg::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(#2f7bff,#c06bff)}
 .pt{display:flex;gap:12px;align-items:center;margin:10px 0;padding:12px 14px;border-radius:18px;position:relative;overflow:hidden;animation:sltin .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*55ms);color:#10131f}
 .pt.g1{background:linear-gradient(135deg,#ffe58a,#f2b632 55%,#c98a1a);box-shadow:0 6px 22px #f2b63255}
@@ -38,7 +39,7 @@ const sel=e=>e.grp?'Подгр. '+e.grp:'';
 function slotsOf(ev){const m=new Map();for(const e of ev){const k=hm(e.s);if(!m.has(k))m.set(k,[]);m.get(k).push(e)}
  return[...m.entries()].map(([t,a])=>({t,a,end:a.map(x=>hm(x.e)).sort().pop()}))}
 function slotHTML(g,i,today){const n=slotNo(g.a[0]),ns=nowS(),now=today&&g.a.some(e=>e.s<=ns&&ns<e.e),mg=g.a.length>1;
- return`<div class="slt${now?' now':''}${mg?' mg':''}" style="--i:${i}"><div class="sr"><div class="no">${n||'•'}</div><div class="tt">${g.t}<br>${g.end}</div></div><div class="sb">${g.a.map(e=>`<div class="it" style="--c:${col(e.sub)}">${e.grp?`<span class="sg">${sel(e)}</span>`:''}<b>${esc(e.sub)}</b><div class="mu">${[e.type,e.loc].filter(Boolean).map(esc).join(' · ')}</div>${hwc(e)}<div class="row"><button class="chip" data-a="ed:${e.id}">✏️ Изменить</button></div></div>`).join('')}</div></div>`}
+ return`<div class="slt${now?' now':''}${mg?' mg':''}" style="--i:${i}"><div class="sr"><div class="no">${n||'•'}</div><div class="tt">${g.t}<br>${g.end}</div></div><div class="sb">${g.a.map(e=>`<div class="it" style="--c:${col(e.sub)}"><div class="itm">${e.grp?`<span class="sg">${sel(e)}</span>`:''}<b>${esc(e.sub)}</b><div class="mu">${[e.type,e.loc].filter(Boolean).map(esc).join(' · ')}</div>${hwc(e)}<div class="row"><button class="chip" data-a="ed:${e.id}">✏️ Изменить</button></div></div><button class="hwb" data-hwq="${e.id}" title="Задать ДЗ по этой паре">📚<span>ДЗ</span></button></div>`).join('')}</div></div>`}
 function taskHTML(t,i){const p=window.planMedal?planMedal(t):'🥉',c=p=='🥇'?'g1':p=='🥈'?'g2':'g3',ok=t.done||(t.prog&&t.prog.v>=t.prog.t),nm=c=='g1'?'золото':c=='g2'?'серебро':'бронза';
  return`<div class="pt ${c}${ok?' dn':''}" style="--i:${i}"><input type="checkbox" data-pl="tg:${t.id}" ${ok?'checked':''}><div class="pb" data-pl="open"><b>${esc(t.n)}</b><div class="mu">${t.tm||'в течение дня'} · задача планёра</div></div><span class="md">${p}</span></div>`}
 window.dayListHTML=function(day,ev){const today=day==ymd(new Date()),tasks=(S.plan||[]).filter(t=>t.due==day);

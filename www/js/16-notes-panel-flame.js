@@ -40,7 +40,7 @@ else P.innerHTML=`<div class="row sp"><b>Эта страница</b><button clas
 <div class="r"><input type="text" id="pq" placeholder="Поиск в заметке"><button class="g" id="pf">Найти</button></div>
 <label class="r"><input type="checkbox" id="pen" ${S.enterNew===false?'':'checked'}>Enter создаёт новый блок <span class="mu">(выкл — Enter переносит строку, Shift+Enter создаёт блок)</span></label>
 <div class="r"><b style="width:100%">Блок под курсором</b><button class="g" id="bdup">⧉ Копия</button><button class="g" id="bup">↑</button><button class="g" id="bdn">↓</button><button class="g" id="psel">☑️ Выбор</button><button class="g" id="pbd">📌 На доску</button></div>
-<div class="r"><button class="g" id="pzen">✍️ Сочинение</button><button class="g" id="pver">🕘 Версии</button><button class="g" id="pbk">📤 Книга</button><button class="g" id="psp">✨ В копилку</button></div>
+<div class="r"><button class="g" id="pzen">✍️ Сочинение</button><button class="g" id="pver">🕘 Версии</button><button class="g" id="pbk">📤 Книга</button><button class="g" id="psp">✨ В копилку</button><button class="g" id="ptpl">📋 Шаблоны</button></div>
 <div class="r"><button class="g" id="pmain">Сделать главной</button><select id="ppar"><option value="">Сделать подстраницей…</option>${S.notes.filter(n=>n.id!=ui.note&&!desc(ui.note).has(String(n.id))).map(n=>`<option value="${n.id}">${esc(n.title||'Без названия')}</option>`).join('')}</select></div>`;
 const q=s=>P.querySelector(s),cur=()=>S.notes.find(n=>n.id==ui.note),X=()=>{P.style.display='none'};
 q('#pc').onclick=X;
@@ -48,7 +48,7 @@ if(!pg){q('#pfl').onchange=e=>{S.hFil=!e.target.checked;save();upd()};q('#pim').
 P.querySelectorAll('[data-ri]').forEach(b=>b.onclick=()=>{const x=S.trash.splice(+b.dataset.ri,1)[0];(x.k=='n'?S.notes:x.k=='b'?(S.boards=S.boards||[]):S.hw).push(x.it);save();render();panel();toast('Возвращено')});
 const pe=q('#pe');if(pe)pe.onclick=()=>{S.trash=[];save();panel()};return}
 q('#pzen').onclick=()=>{X();window.zenMode()};q('#pver').onclick=()=>{X();window.verPanel()};q('#pbk').onclick=()=>{X();window.bookExport()};q('#psp').onmousedown=e=>e.preventDefault();q('#psp').onclick=()=>{X();window.sparkSave()};
-q('#pu').onclick=()=>undo(-1);q('#pr').onclick=()=>undo(1);
+q('#ptpl').onclick=()=>{X();window.tplOpen&&window.tplOpen()};q('#pu').onclick=()=>undo(-1);q('#pr').onclick=()=>undo(1);
 q('#prd').onclick=()=>{document.body.classList.toggle('rd');apply();X()};
 q('#pf').onclick=()=>{const t=q('#pq').value;if(t&&!window.find(t,false,false,true))toast('Не найдено')};
 q('#pen').onchange=e=>{S.enterNew=e.target.checked;save()};
