@@ -163,3 +163,6 @@
 Функции: putBlocks, autoBak, runAuto, dueAuto, moreCards, kids, homeApply, theme
 
 <!-- INDEX:END -->
+
+### js/36-periods.js (≈130 стр.)
+Режимы «Неделя / Месяц / Год» в подприложении «Настроение» (ui.tab=='mood', ui.mv = week|month|yr). Обёртка render: после 24-warm-pack заменяет полоску режимов (День · Неделя · Месяц · Год · Итоги) и рисует periodV(k). Данные — те же задачи S.plan: поле `per:{k:'w'|'m'|'y',key}` (цель периода без даты; ключ: w=понедельник YYYY-MM-DD, m=YYYY-MM, y=YYYY) + задачи с датой внутри периода. Отчёт по задаче `t.rep` и правка `t.txt` с растущими полями — только в «Настроении» (карточка из 27-planer.js: card() проверяет ui.tab=='mood'). 27-planer.js отдаёт window.plX и window.plGrow.
