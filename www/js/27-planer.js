@@ -8,6 +8,15 @@ const css=document.createElement('style');css.textContent=`
 .plb{flex:1;min-width:0}.plt{font-weight:600;font-size:16px}.plk{display:inline-flex;gap:4px;align-items:center;margin-top:6px}
 .plx{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:var(--ac)}.pltd{display:flex;gap:8px;align-items:center;margin:4px 0;font-size:14px}.pltd input{width:18px;height:18px;margin:0}
 .pldn{text-decoration:line-through;opacity:.6}.plch{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.plh{cursor:pointer;-webkit-tap-highlight-color:transparent}.plh .plt{display:flex;gap:8px;align-items:flex-start}.pnv{margin-left:auto;opacity:.65;font-size:14px;padding:2px 4px 2px 8px;flex:none}
+.pnr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}
+.pnd{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;color:var(--tx);border:1px solid var(--bd);background:#ffffff14}
+.pnd.ov{background:#ff4d5e38;border-color:#ff4d5e}.pnd.td{background:#ffb02e38;border-color:#ffb02e}.pnd.sn{background:#7c6cff38;border-color:#7c6cff}
+.pnc{font-size:13px;font-weight:600;color:var(--tx);opacity:.85}
+.pnbar{height:3px;border-radius:3px;background:var(--bd);margin-top:9px;overflow:hidden}.pnbar i{display:block;height:100%;background:var(--ac);border-radius:3px}
+.pnx{margin-top:6px}.pnx .pltd{font-size:15px;margin:7px 0}
+.pnfl{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;margin:8px 0;scrollbar-width:none}.pnfl::-webkit-scrollbar{display:none}.pnfl .chip{flex:none;white-space:nowrap}
+.pngh{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tx);opacity:.7;margin:14px 4px 6px;display:flex;justify-content:space-between}.pngh.ov{color:#ff8a96;opacity:1}
 `;document.head.appendChild(css);
 
 const DF=[[1,'Лёгкая'],[2,'Средняя'],[3,'Сложная']],SC=[['i','Важная'],['g','Глобальная'],['h','Бытовая']],UR=[[1,'Не срочно'],[2,'Скоро'],[3,'Срочно']];
@@ -29,15 +38,29 @@ function openLink(l){if(!l)return;ui.form=false;ui.hwo=null;
  render();scrollTo(0,0)}
 window.planOpenLink=openLink;
 
-function card(t){const wkd=t.lnk&&t.lnk.k=='wk'&&S.wk.find(w=>w.id==t.lnk.id),ok=t.done||(t.prog&&t.prog.v>=t.prog.t);
- const tdn=(t.todo||[]).filter(x=>x.d).length;
- return`<div class="card plc${ok?' dn':''}"><input type="checkbox" class="plx" data-pl="tg:${t.id}" ${ok?'checked':''}><div class="plb"><div class="plt">${medal(t)} ${esc(t.n)}</div>
- <div class="mu">${[SC.find(z=>z[0]==t.sc)?.[1],DF.find(z=>z[0]==t.df)?.[1],UR.find(z=>z[0]==t.ur)?.[1]].filter(Boolean).join(' · ')}${t.due?' · 📅 '+fdate(t.due)+(t.tm?' '+t.tm:''):''}${wkd&&wdn2(wkd)?' · 🏋 выполнена ✅':''}</div>
+const isOk=t=>t.done||(t.prog&&t.prog.v>=t.prog.t);
+const dday=t=>t.due?Math.round((new Date(t.due+'T00:00')-new Date(td()+'T00:00'))/864e5):null;
+const dueInfo=t=>{const n=dday(t);if(n==null)return null;const tm=t.tm?' '+t.tm:'';
+ if(n<0)return{c:'ov',x:'⚠ '+fdate(t.due)+tm+' · просрочено '+(-n)+' дн.'};
+ if(n==0)return{c:'td',x:'Сегодня'+tm};
+ if(n==1)return{c:'sn',x:'Завтра'+tm};
+ if(n<=7)return{c:'sn',x:fdate(t.due)+tm+' · через '+n+' дн.'};
+ return{c:'lt',x:fdate(t.due)+tm}};
+const grp=t=>{if(isOk(t))return'';const n=dday(t);return n==null?'nd':n<0?'ov':n==0?'td':n<=7?'sn':'lt'};
+const GN={ov:'Просрочено',td:'Сегодня',sn:'Ближайшие 7 дней',lt:'Позже',nd:'Без даты'};
+const isEx=t=>ui.plx&&ui.plx[t.id]!=null?ui.plx[t.id]:!!ui.plxAll;
+function card(t){const wkd=t.lnk&&t.lnk.k=='wk'&&S.wk.find(w=>w.id==t.lnk.id),ok=isOk(t),di=dueInfo(t),tl=t.todo||[],tdn=tl.filter(x=>x.d).length,ex=isEx(t);
+ const tags=[SC.find(z=>z[0]==t.sc)?.[1],DF.find(z=>z[0]==t.df)?.[1],UR.find(z=>z[0]==t.ur)?.[1]].filter(Boolean).join(' · ')+(wkd&&wdn2(wkd)?' · 🏋 выполнена ✅':'');
+ return`<div class="card plc${ok?' dn':''}"><input type="checkbox" class="plx" data-pl="tg:${t.id}" ${ok?'checked':''}><div class="plb">
+ <div class="plh" data-pl="xp:${t.id}"><div class="plt"><span>${medal(t)} ${esc(t.n)}</span><span class="pnv">${ex?'▴':'▾'}</span></div>
+ <div class="pnr">${di?`<span class="pnd ${di.c}">${di.x}</span>`:''}${tl.length?`<span class="pnc">☑ ${tdn}/${tl.length}</span>`:''}${t.prog&&!ex?`<span class="pnc">${t.prog.v}/${t.prog.t}</span>`:''}</div>
+ ${tl.length&&!ex?`<div class="pnbar"><i style="width:${Math.round(tdn/tl.length*100)}%"></i></div>`:''}</div>
+ ${ex?`<div class="pnx"><div class="mu">${tags}</div>
  ${t.txt?`<div style="margin-top:6px;white-space:pre-wrap">${esc(t.txt)}</div>`:''}
  ${t.prog?`<div class="bar" style="background:var(--bd);margin-top:8px"><i style="width:${Math.min(100,t.prog.v/(t.prog.t||1)*100)}%"></i></div><div class="plch"><button class="chip" data-pl="pv:${t.id}:-1">−</button><span class="mu" style="align-self:center">${t.prog.v}/${t.prog.t}</span><button class="chip" data-pl="pv:${t.id}:1">＋1</button></div>`:''}
- ${(t.todo||[]).map((x,i)=>`<label class="pltd"><input type="checkbox" data-pl="ti:${t.id}:${i}" ${x.d?'checked':''}><span class="${x.d?'pldn':''}">${esc(x.t)}</span></label>`).join('')}
- 
- <div class="plch"><button class="chip" data-pl="ed:${t.id}">✏️</button><button class="chip" data-pl="rm:${t.id}">🗑</button></div></div></div>`}
+ ${tl.map((x,i)=>`<label class="pltd"><input type="checkbox" data-pl="ti:${t.id}:${i}" ${x.d?'checked':''}><span class="${x.d?'pldn':''}">${esc(x.t)}</span></label>`).join('')}
+ <div class="plch"><button class="chip" data-pl="ed:${t.id}">✏️</button><button class="chip" data-pl="rm:${t.id}">🗑</button></div></div>`:''}
+ </div></div>`}
 
 const chips=(arr,cur,key)=>`<div class="plch">${arr.map(([v,n])=>`<button class="chip${cur==v?' on':''}" data-pl="set:${key}:${v}">${n}</button>`).join('')}</div>`;
 function form(){const d=ui.pld,wk=wkDays(),lk=d.lnk||{k:''},lsel=lk.k=='tab'?'tab:'+lk.tab:lk.k=='wk'?'wk':lk.k=='wknext'?'wknext':lk.k=='note'?'note':'';
@@ -51,12 +74,18 @@ function readForm(){const d=ui.pld,v=id=>document.getElementById(id)?.value;if(v
   if(!s)d.lnk=null;else if(s.startsWith('tab:'))d.lnk={k:'tab',tab:s.slice(4)};else if(s=='wknext')d.lnk={k:'wknext'};else if(s=='wk'){const w=v('pl_lw')||(wkDays()[0]||{}).id;d.lnk=w?{k:'wk',id:w}:{k:'wk',id:''}}else if(s=='note'){const n=v('pl_ln')||(S.notes[0]||{}).id;d.lnk={k:'note',id:n}}}}
 
 function planV(){const f=ui.plfl||'act',d=ui.pldd||td(),all=S.plan;
- let L=all.filter(t=>f=='done'?(t.done||(t.prog&&t.prog.v>=t.prog.t)):f=='day'?(!t.done&&(t.due==d||(!t.due&&false))):!t.done&&!(t.prog&&t.prog.v>=t.prog.t));
+ const nn=t=>dday(t);
+ const F={act:t=>!isOk(t),day:t=>!isOk(t)&&t.due==d,soon:t=>{const n=nn(t);return!isOk(t)&&n!=null&&n>=0&&n<=7},later:t=>{const n=nn(t);return!isOk(t)&&(n==null||n>7)},over:t=>{const n=nn(t);return!isOk(t)&&n!=null&&n<0},done:isOk};
+ const cnt=k=>all.filter(F[k]).length;
+ const L=all.filter(F[f]||F.act);
  L.sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:pts(b)-pts(a));
- const cnt=k=>k=='done'?all.filter(t=>t.done||(t.prog&&t.prog.v>=t.prog.t)).length:k=='day'?all.filter(t=>!t.done&&t.due==d).length:all.filter(t=>!t.done&&!(t.prog&&t.prog.v>=t.prog.t)).length;
- return`<div class="row sp"><h1>Планёр</h1><button data-pl="new">＋ Задача</button></div><div class="mu" style="margin-bottom:8px">🥇 ${all.filter(t=>!t.done&&medal(t)=='🥇').length} · 🥈 ${all.filter(t=>!t.done&&medal(t)=='🥈').length} · 🥉 ${all.filter(t=>!t.done&&medal(t)=='🥉').length}</div>
- ${ui.plf?form():''}<div class="row wrap" style="margin:8px 0">${[['act','Все'],['day',d==td()?'Сегодня':fdate(d)],['done','Готово']].map(([k,v])=>`<button class="chip${f==k?' on':''}" data-pl="f:${k}">${v} ${cnt(k)}</button>`).join('')}</div>
- ${f=='day'?`<div class="row sp plnav"><button class="g sm" data-pl="dd:-1">‹</button><label style="margin:0;flex:1;text-align:center"><input id="pl_dsel" type="date" value="${d}" style="text-align:center;font-weight:700"></label><button class="g sm" data-pl="dd:1">›</button>${d!=td()?'<button class="chip" data-pl="dd:0">Сегодня</button>':''}</div>`:''}${L.map(card).join('')||'<div class="card mu">Здесь пока пусто</div>'}`}
+ const tabs=[['act','Все'],['day',d==td()?'Сегодня':fdate(d)],['soon','Ближайшие'],['later','Позже'],['over','Просрочено'],['done','Готово']].filter(([k])=>k!='over'||cnt('over')||f=='over');
+ let body;
+ if(f=='act'){let last='';body=L.map(t=>{const g=grp(t);let h='';if(g!=last){last=g;h=`<div class="pngh ${g}"><span>${GN[g]}</span><span>${L.filter(x=>grp(x)==g).length}</span></div>`}return h+card(t)}).join('')}
+ else body=L.map(card).join('');
+ return`<div class="row sp"><h1>Планёр</h1><button data-pl="new">＋ Задача</button></div><div class="row sp" style="margin-bottom:4px"><div class="mu">🥇 ${all.filter(t=>!t.done&&medal(t)=='🥇').length} · 🥈 ${all.filter(t=>!t.done&&medal(t)=='🥈').length} · 🥉 ${all.filter(t=>!t.done&&medal(t)=='🥉').length}</div><button class="chip" data-pl="xa">${ui.plxAll?'Свернуть всё':'Развернуть всё'}</button></div>
+ ${ui.plf?form():''}<div class="pnfl">${tabs.map(([k,v])=>`<button class="chip${f==k?' on':''}" data-pl="f:${k}">${v} ${cnt(k)}</button>`).join('')}</div>
+ ${f=='day'?`<div class="row sp plnav"><button class="g sm" data-pl="dd:-1">‹</button><label style="margin:0;flex:1;text-align:center"><input id="pl_dsel" type="date" value="${d}" style="text-align:center;font-weight:700"></label><button class="g sm" data-pl="dd:1">›</button>${d!=td()?'<button class="chip" data-pl="dd:0">Сегодня</button>':''}</div>`:''}${body||'<div class="card mu">Здесь пока пусто</div>'}`}
 
 const dayList=dd=>S.plan.filter(t=>t.due==dd&&!t.done).sort((a,b)=>(a.tm||'')<(b.tm||'')?-1:1);
 function mini(dd,title){const L=dayList(dd).slice(0,5);if(!L.length&&dd!=td())return'';return`<div class="card" data-pl="open"><div class="row sp"><b>🏆 ${title}</b><span class="mu">${dayList(dd).length}</span></div>${L.map(t=>`<div class="row sp" style="margin:5px 0"><span>${medal(t)} ${esc(t.n)}</span><span class="mu">${t.tm||''}</span></div>`).join('')||'<div class="mu">На сегодня задач нет</div>'}</div>`}
@@ -75,6 +104,8 @@ document.addEventListener('click',e=>{const el=e.target.closest?.('[data-pl]');i
   if(old)Object.assign(old,o);else S.plan.unshift({id:uid(),done:false,doneAt:'',ts:Date.now(),...o});ui.plf=null;save();return render()}
  if(a=='dd'){const x=new Date((ui.pldd||td())+'T00:00');if(+p==0)ui.pldd=td();else{x.setDate(x.getDate()+(+p));ui.pldd=ymd(x)}ui.plfl='day';return render()}
  if(a=='f'){ui.plfl=p;return render()}
+ if(a=='xp'){ui.plx=ui.plx||{};ui.plx[p]=!isEx(T(p)||{id:p});return render()}
+ if(a=='xa'){ui.plxAll=!ui.plxAll;ui.plx={};return render()}
  if(a=='tg'){const t=T(p);if(!t)return;const ok=t.prog?t.prog.v>=t.prog.t:t.done;if(t.prog){t.prog.v=ok?Math.max(0,t.prog.t-1):t.prog.t}t.done=!ok;t.doneAt=t.done?td():'';save();return render()}
  if(a=='ti'){const t=T(p);if(t&&t.todo[+q]){t.todo[+q].d=!t.todo[+q].d;save();render()}return}
  if(a=='pv'){const t=T(p);if(t&&t.prog){t.prog.v=Math.max(0,t.prog.v+(+q));t.done=t.prog.v>=t.prog.t;t.doneAt=t.done?td():'';save();render()}return}

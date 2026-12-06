@@ -11,9 +11,10 @@ window.exportAll=async function(){toast('Собираю экспорт…');try{
   const u=await new Promise((res,rej)=>{const f=new FileReader;f.onload=()=>res(f.result);f.onerror=()=>rej(f.error);f.readAsDataURL(b)});
   parts.push((first?'':',')+JSON.stringify(k)+':'+JSON.stringify(u));first=false;n++}
  parts.push('}}');
- await window.fileOut('planner-'+ymd(new Date())+'.json',new Blob(parts,{type:'application/json'}),'application/json','share');
- toast('✓ Экспорт: файлов '+n+(skip?', больших видео пропущено '+skip:''))}catch(e){toast('⚠ Экспорт не вышел: '+(e.message||e))}};
-window.importAll=async function(f){const j=JSON.parse(await f.text()),fl=j._files||{};delete j._files;let n=0;
- for(const[k,v]of Object.entries(fl)){const b=d2b(v);if(PFX.test(k)&&window.mediaPut)await window.mediaPut(k,b);else await fput(k,b);n++}
- Object.assign(S,j);save();render();toast('✓ Импортировано, файлов: '+n)};
+ const ok=await window.fileOut('planner-'+ymd(new Date())+'.json',new Blob(parts,{type:'application/json'}),'application/json','share');
+ if(ok===false)return;toast('✓ Экспорт: файлов '+n+(skip?', больших видео пропущено '+skip:''))}catch(e){toast('⚠ Экспорт не вышел: '+(e.message||e))}};
+function parseBk(t){try{return{j:JSON.parse(t)}}catch(e){const i=t.indexOf(',"_files":{');if(i<1)throw e;const j=JSON.parse(t.slice(0,i)+'}'),fl={},re=/"([^"\\]{1,120})":"(data:[^"]*)"/g;re.lastIndex=i;let m;while((m=re.exec(t)))fl[m[1]]=m[2];j._files=fl;return{j,cut:true}}}
+window.importAll=async function(f){const{j,cut}=parseBk(await f.text()),fl=j._files||{};delete j._files;let n=0,bad=0;
+ for(const[k,v]of Object.entries(fl)){try{const b=d2b(v);if(PFX.test(k)&&window.mediaPut)await window.mediaPut(k,b);else await fput(k,b);n++}catch(e){bad++}}
+ Object.assign(S,j);save();render();toast(cut?'⚠ Файл был оборван: данные восстановлены, файлов '+n:'✓ Импортировано, файлов: '+n+(bad?', не вышло '+bad:''))};
 })();

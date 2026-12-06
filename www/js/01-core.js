@@ -96,7 +96,7 @@ function more(){
 <h2>Ближайшие сдачи</h2><div class="card">${up.length?up.map(x=>`<div class="row sp" style="margin:4px 0"><span>${esc(x.title)}</span><span class="mu">${x.due.slice(5,10).split('-').reverse().join('.')}</span></div>`).join(''):'<span class="mu">Нет горящих заданий</span>'}</div>
  <h2>Прогресс</h2><div class="card">${ST.map(([k,v])=>`<div class="row sp"><span>${v}</span><b>${S.hw.filter(x=>x.st==k).length}</b></div>`).join('')}</div>
  <h2>Данные</h2><div class="row wrap"><button class="g" data-a="exp">Экспорт JSON</button><label class="btn g" style="margin:0;color:var(--tx);border:1px solid var(--bd);background:var(--card)">Импорт<input id="imp" type="file" accept=".json" hidden></label></div>
- <div class="mu" style="margin-top:14px">Прототип: данные хранятся только в этом браузере.</div>`}
+ <div class="mu" style="margin-top:14px">Версия сборки: ${window.BUILD||'?'} · данные хранятся на этом устройстве.</div>`}
 function render(){
  document.documentElement.dataset.theme=S.theme=='auto'?'':S.theme;
  $('#nav').innerHTML=[['home','🏠','Главная'],['sched','📅','Расписание'],['hw','📚','ДЗ'],['trk','🔥','Трекер'],['notes','📝','Заметки'],['more','⋯','Ещё']].map(([k,i,t])=>`<button class="${ui.tab==k?'on':''}" data-a="tab:${k}"><b>${i}</b>${t}</button>`).join('');
