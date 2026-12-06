@@ -50,8 +50,8 @@ function periodV(k){
  ${strip(k,d1,d2)}
  <div class="psum"><span>${c?'Среднее '+ME[Math.round(s/c)-1]+' '+(s/c).toFixed(1):'Настроение не отмечено'}</span><span>${c} из ${days} дн.</span></div>
  <div class="card"><div class="row sp"><b>Задачи</b><span class="mu">${dn} из ${all.length}</span></div><div class="pnbar"><i style="width:${pct}%"></i></div></div>
- <div class="row sp" style="align-items:center;gap:10px;margin:10px 0 6px"><button data-pl="newp:${k}">＋ Задача на ${KN[k]}</button><button class="chip" data-pl="xa">${ui.plxAll?'Свернуть всё':'Развернуть всё'}</button></div>
- <div class="pnfl">${fl.map(([v,n])=>`<button class="chip${f==v?' on':''}" data-pn="f:${v}">${n}</button>`).join('')}</div>
+ <div class="row" style="gap:10px;margin:10px 0 6px"><button style="flex:1" data-pl="newp:${k}">＋ Задача на ${KN[k]}</button><button class="g" data-pj="${k}" data-pjk="${key}" data-pjl="${esc(lab(k,a))}">🃏 Пасьянс</button></div>
+ <div class="pnfl">${fl.map(([v,n])=>`<button class="chip${f==v?' on':''}" data-pn="f:${v}">${n}</button>`).join('')}<button class="chip" data-pl="xa">${ui.plxAll?'Свернуть всё':'Развернуть всё'}</button></div>
  ${ui.plf=='new'?X.form():''}${body||(ui.plf=='new'?'':'<div class="card mu">В этом периоде задач пока нет</div>')}`}
 
 function fixMood(app){
