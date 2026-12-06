@@ -44,12 +44,12 @@ function shift(o,dx,dy){if(o.t=='pen')o.pts=o.pts.map(p=>[p[0]+dx,p[1]+dy]);else
 function mod(title,html,fn){const m=document.createElement('div');m.className='bm';m.innerHTML=`<div><b>${title}</b>${html}</div>`;document.body.appendChild(m);const t0=Date.now();m.onclick=e=>{if(e.target===m){if(Date.now()-t0>500)m.remove()}else{const b=e.target.closest('[data-m]');if(b){m.remove();fn(b.dataset.m,m)}}};setTimeout(()=>m.querySelector('textarea')?.focus(),60);return m}
 const menu=(t,items)=>mod(t,items.map((x,i)=>`<button class="g" data-m="${i}">${x[0]}</button>`).join(''),i=>items[i][1]());
 function edit(o){const m=mod('Текст и цвет',`<textarea id="bte">${esc(o.s||'')}</textarea><div>${CL.map(c=>`<span class="sw" style="background:${c}" data-sw="${c}"></span>`).join('')}</div><button data-m="ok">Готово</button>`,()=>{o.s=m.querySelector('#bte').value;o.c=m._c||o.c;sync()});m.addEventListener('click',e=>{const s=e.target.dataset?.sw;if(s)m._c=s})}
-function refPick(o){if(window.pjPick)return window.pjPick(o,()=>sync());const it=[...S.notes.map(n=>['📝 '+(n.title||'Без названия'),'n:'+n.id]),...S.hw.map(h=>['📚 '+h.title,'h:'+h.id]),...(S.subj||[]).map(n=>['🎓 '+n,'s:'+n])];if(o.ref)it.unshift(['✕ Убрать связь','']);
+function refPick(o){const it=[...S.notes.map(n=>['📝 '+(n.title||'Без названия'),'n:'+n.id]),...S.hw.map(h=>['📚 '+h.title,'h:'+h.id]),...(S.subj||[]).map(n=>['🎓 '+n,'s:'+n])];if(o.ref)it.unshift(['✕ Убрать связь','']);
 const m=mod('Связать с…',it.map((x,i)=>`<button class="g" data-m="${i}">${esc(x[0])}</button>`).join(''),i=>{o.ref=it[i][1]||undefined;sync()})}
 function openRef(r){const[k,id]=[r[0],r.slice(2)];closeB();if(k=='n'){ui.tab='notes';ui.note=S.notes.find(n=>n.id==id)?.id;render()}else if(k=='s'){ui.tab='subj';ui.sj=id;render()}else{const x=document.createElement('span');x.dataset.a='hwo:'+id;document.body.appendChild(x);x.click();x.remove()}}
 function act(a){const so=cb.objs.filter(o=>sel.has(o.id));
 if(a=='back')return closeB();if(a=='un'||a=='re'){const n=hi+(a=='un'?-1:1);if(n<0||n>=hist.length)return;hi=n;cb.objs=JSON.parse(hist[hi]);sel.clear();return sync(0)}
-if(a=='menu')return menu('Доска',[['✏️ Переименовать',()=>{const m=mod('Название',`<textarea id="bte">${esc(cb.n)}</textarea><button data-m="ok">Готово</button>`,()=>{cb.n=m.querySelector('#bte').value.trim()||cb.n;sync(0)})}],['📋 Шаблон',tpl],['🎓 Предмет',()=>menu('Предмет',[['— без предмета',()=>{cb.sub='';sync(0)}],...(S.subj||[]).map(n=>[n,()=>{cb.sub=n;sync(0)}])])],['🃏 Добавить карточку-ссылку',()=>window.pjAdd?pjAdd(cb,()=>sync()):0],['🖼 Экспорт PNG',exp],['🗑 Удалить доску',()=>{S.boards=B().filter(b=>b!=cb);closeB()}]]);
+if(a=='menu')return menu('Доска',[['✏️ Переименовать',()=>{const m=mod('Название',`<textarea id="bte">${esc(cb.n)}</textarea><button data-m="ok">Готово</button>`,()=>{cb.n=m.querySelector('#bte').value.trim()||cb.n;sync(0)})}],['📋 Шаблон',tpl],['🎓 Предмет',()=>menu('Предмет',[['— без предмета',()=>{cb.sub='';sync(0)}],...(S.subj||[]).map(n=>[n,()=>{cb.sub=n;sync(0)}])])],['🖼 Экспорт PNG',exp],['🗑 Удалить доску',()=>{S.boards=B().filter(b=>b!=cb);closeB()}]]);
 if(a=='mul0'||a=='mul1'){multi=!multi;return hs()}if(!so.length)return;
 if(a=='del'){cb.objs=cb.objs.filter(o=>!sel.has(o.id)&&!sel.has(o.a)&&!sel.has(o.b));sel.clear()}
 else if(a=='dup'){const n=so.map(o=>{const c=JSON.parse(JSON.stringify(o));c.id=uid();shift(c,24,24);cb.objs.push(c);return c});sel=new Set(n.map(o=>o.id))}
@@ -57,7 +57,7 @@ else if(a=='up'){cb.objs=[...cb.objs.filter(o=>!sel.has(o.id)),...so]}else if(a=
 else if(a=='grp'){const g=so.every(o=>o.g&&o.g==so[0].g);const id=uid();so.forEach(o=>o.g=g?undefined:id)}
 else if(a=='col'){return mod('Цвет',CL.map(c=>`<span class="sw" style="background:${c}" data-m="${c}"></span>`).join(''),c=>{so.forEach(o=>o.c=c);cc=c;sync()})}
 else if(a=='aln'){return menu('Выровнять',[['По левому краю',()=>al('x')],['По центру',()=>al('cx')],['По верхнему краю',()=>al('y')],['По середине',()=>al('cy')]])}
-else if(a=='lnk')return refPick(so[0]);else if(a=='opn'){return so[0].ref&&window.pjPreview?pjPreview(so[0],closeB,()=>sync()):so[0].ref?openRef(so[0].ref):toast('Сначала свяжи (🔗)')}
+else if(a=='lnk')return refPick(so[0]);else if(a=='opn'){return so[0].ref?openRef(so[0].ref):toast('Сначала свяжи (🔗)')}
 sync()}
 function al(k){const so=cb.objs.filter(o=>sel.has(o.id)&&o.t!='cn'),b=so.map(bb),m=k=='x'?Math.min(...b.map(z=>z.x)):k=='y'?Math.min(...b.map(z=>z.y)):k=='cx'?b.reduce((s,z)=>s+z.x+z.w/2,0)/b.length:b.reduce((s,z)=>s+z.y+z.h/2,0)/b.length;so.forEach((o,i)=>{const z=b[i];shift(o,k=='x'?m-z.x:k=='cx'?m-z.x-z.w/2:0,k=='y'?m-z.y:k=='cy'?m-z.y-z.h/2:0)});sync()}
 function tpl(){const T={'🧠 Майнд-карта':()=>{const c=mk({t:'sh',k:'ell',x:-90,y:-50,w:180,h:100,c:'#c8a6ff',s:'Тема'});[[-330,-260],[170,-260],[-330,160],[170,160]].forEach(([x,y],i)=>{const s=mk({t:'st',x,y,w:160,h:100,c:CL[i],s:'Идея '+(i+1)});mk({t:'cn',a:c.id,b:s.id,c:'#ccc'})})},
@@ -104,7 +104,7 @@ if(b=c('[data-bx]')){e.stopPropagation();return act(b.dataset.bx)}
 if(b=c('[data-bo]')){e.stopPropagation();return openB(b.dataset.bo)}
 if(b=c('[data-a^="bdo:"]')){e.stopPropagation();e.preventDefault();return openB(b.dataset.a.slice(4))}
 if(b=c('[data-a^="lnkb:"]')){e.stopPropagation();const n=NN();if(n){n.blocks.push({t:'bd',ref:b.dataset.a.slice(5),x:''});save();render()}return}
-if(c('[data-a="tab:boards"]')){e.stopPropagation();e.preventDefault();ui.tab='notes';S.nsv='b';ui.note=null;ui.form=false;return render()}
+if(c('[data-a="tab:boards"]')){e.stopPropagation();e.preventDefault();ui.tab='boards';ui.note=null;ui.form=false;return render()}
 if(c('[data-bn]')){e.stopPropagation();const o={id:uid(),n:'Доска '+(B().length+1),sub:ui.bsub||'',objs:[],ts:Date.now()};B().push(o);save();return openB(o.id)}
 if(c('[data-bsn]')){e.stopPropagation();const n=ui.sj,o={id:uid(),n:'Доска: '+n,sub:n,objs:[],ts:Date.now()};S.hw.filter(h=>h.sub==n&&h.st!='done').slice(0,12).forEach((h,i)=>o.objs.push({id:uid(),t:'st',x:(i%4)*190,y:Math.floor(i/4)*190,w:170,h:170,c:CL[i%6],s:h.title,ref:'h:'+h.id}));B().push(o);save();return openB(o.id)}
 },true);
@@ -113,10 +113,9 @@ document.addEventListener('change',e=>{if(e.target.id!='bim'||!e.target.files[0]
 function thumb(b){const t=cb;cb=b;try{const os=b.objs.filter(o=>o.t!='cn'&&o.t!='pen'),bs=os.map(bb);if(!bs.length)return'<div class="bth"></div>';const x0=Math.min(...bs.map(z=>z.x))-10,y0=Math.min(...bs.map(z=>z.y))-10,x1=Math.max(...bs.map(z=>z.x+z.w))+10,y1=Math.max(...bs.map(z=>z.y+z.h))+10;
 return`<svg class="bth" viewBox="${x0} ${y0} ${x1-x0} ${y1-y0}" preserveAspectRatio="xMidYMid meet">${os.map((o,i)=>`<rect x="${bs[i].x}" y="${bs[i].y}" width="${bs[i].w}" height="${bs[i].h}" rx="6" fill="${o.t=='tx'?'#fff4':(o.c||'#8ec9ff')+(o.t=='fr'?'33':'')}"/>`).join('')}</svg>`}finally{cb=t}}
 const thumbSafe=thumb;
-function bdList(){const q=(ui.bq||'').toLowerCase(),L=B().filter(b=>!b.pj&&(!q||b.n.toLowerCase().includes(q)||(b.sub||'').toLowerCase().includes(q))).sort((a,b)=>(b.ts||0)-(a.ts||0));
+function bdList(){const q=(ui.bq||'').toLowerCase(),L=B().filter(b=>!q||b.n.toLowerCase().includes(q)||(b.sub||'').toLowerCase().includes(q)).sort((a,b)=>(b.ts||0)-(a.ts||0));
 return`<div class="row sp"><h1>Доски</h1><button data-bn="1">＋ Новая</button></div><input id="bq" placeholder="Поиск по доскам" value="${esc(ui.bq||'')}" style="margin:10px 0">`+(L.map(b=>`<div class="card" data-bo="${b.id}">${thumbSafe(b)}<div class="row sp" style="margin-top:8px"><b>${esc(b.n)}</b><span class="mu">${esc(b.sub||'')}</span></div></div>`).join('')||'<div class="card mu">Досок пока нет. Нажми «＋ Новая» — внутри есть шаблоны.</div>')}
 document.addEventListener('input',e=>{if(e.target.id=='bq'){ui.bq=e.target.value;const p=e.target.selectionStart;render();const i=document.getElementById('bq');i&&(i.focus(),i.setSelectionRange(p,p))}});
-window.bdListV=bdList;
 const _r=render;render=function(){const t=ui.tab;if(t=='boards'){ui.tab='more';try{_r.apply(this,arguments)}finally{ui.tab=t}document.querySelector('#app').innerHTML=bdList();return}
 const r=_r.apply(this,arguments);const app=document.querySelector('#app');
 if(ui.tab=='subj'&&ui.sj&&app){const L=B().filter(b=>b.sub==ui.sj);app.insertAdjacentHTML('beforeend',`<h2>Доски</h2>${L.map(b=>`<div class="card" data-bo="${b.id}">🗂️ <b>${esc(b.n)}</b></div>`).join('')||'<div class="mu">—</div>'}<button class="g" style="margin-top:6px" data-bsn="1">＋ Доска из ДЗ предмета</button>`)}return r};
