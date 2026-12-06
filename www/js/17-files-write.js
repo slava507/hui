@@ -2,7 +2,7 @@
 const CAP=()=>window.Capacitor,PL=()=>CAP()&&CAP().Plugins,FS=()=>PL()&&PL().Filesystem,SH=()=>PL()&&PL().Share;
 const native=()=>{try{return !!(CAP()&&CAP().isNativePlatform&&CAP().isNativePlatform()&&FS())}catch(e){return false}};
 const b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
-async function writeBlob(path,blob,dir){const CH=1572864;if(!blob.size){await FS().writeFile({path,data:'',directory:dir,recursive:true});return}for(let o=0;o<blob.size;o+=CH){const d=b64(await blob.slice(o,o+CH).arrayBuffer());if(!o)await FS().writeFile({path,data:d,directory:dir,recursive:true});else await FS().appendFile({path,data:d,directory:dir})}}
+async function writeBlob(path,blob,dir,ch){const CH=ch||786432;if(!blob.size){await FS().writeFile({path,data:'',directory:dir,recursive:true});return}for(let o=0;o<blob.size;o+=CH){const d=b64(await blob.slice(o,o+CH).arrayBuffer());if(!o)await FS().writeFile({path,data:d,directory:dir,recursive:true});else await FS().appendFile({path,data:d,directory:dir})}let st=null;try{st=await FS().stat({path,directory:dir})}catch(e){}if(st&&st.size!=null&&Number(st.size)!==blob.size){if(!ch)return writeBlob(path,blob,dir,196608);throw new Error('файл записан не полностью ('+st.size+' из '+blob.size+' байт)')}}
 const mp=k=>'media/'+String(k).replace(/[^\w.-]/g,'_');
 const idbP=(k,b)=>idb.then(db=>new Promise((res,rej)=>{const r=db.transaction('f','readwrite').objectStore('f').put(b,k);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)}));
 const idbG=k=>idb.then(db=>new Promise((res,rej)=>{const r=db.transaction('f').objectStore('f').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
