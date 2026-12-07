@@ -25,8 +25,10 @@ function H(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const 
    a:ключ:id  — элемент массива с id (заметки, ДЗ, доски…)
    m:ключ:под — запись словаря (все значения — объекты/массивы)
    s:ключ     — всё остальное целиком (настройки, числа, строки) */
+/* расписание из ссылки каждое устройство скачивает само — его не синхронизируем */
+const skipKey=k=>LOCAL.has(k)||(k=='events'&&!!S.icsUrl);
 function snap(){const o={};
- for(const k of Object.keys(S)){if(LOCAL.has(k))continue;const v=S[k];if(v===undefined||typeof v=='function')continue;
+ for(const k of Object.keys(S)){if(skipKey(k))continue;const v=S[k];if(v===undefined||typeof v=='function')continue;
   if(Array.isArray(v)&&v.every(x=>isO(x)&&x.id!=null&&x.id!=='')){const seen=new Set;for(const x of v){const id=String(x.id);if(seen.has(id))continue;seen.add(id);o['a:'+k+':'+id]=x}}
   else if(isO(v)&&Object.keys(v).length&&Object.values(v).every(x=>x&&typeof x=='object'))for(const s in v)o['m:'+k+':'+s]=v[s];
   else o['s:'+k]=v}
@@ -36,21 +38,50 @@ function snap(){const o={};
 function scan(){const cur=snap(),now=Date.now(),t0=C.init?now:1;let ch=0;
  for(const id in cur){const h=H(JSON.stringify(cur[id])),m=C.meta[id];
   if(!m){C.meta[id]={h,t:t0,s:0,d:0};ch++}
-  else if(m.h!==h||m.d){m.h=h;m.t=now;m.s=0;m.d=0;ch++}}
- for(const id in C.meta){const m=C.meta[id];if(id[0]!='s'&&!cur[id]&&!m.d){m.d=1;m.t=now;m.s=0;m.h='';ch++}}
+  else if(m.h!==h||m.d){m.h=h;m.t=Math.max(now,m.t+1);m.s=0;m.d=0;ch++}}
+ for(const id in C.meta){const m=C.meta[id];if(id[0]!='s'&&!cur[id]&&!m.d){m.d=1;m.t=Math.max(now,m.t+1);m.s=0;m.h='';ch++}}
  if(ch)keep();return cur}
+
+/* склейка заметок: блоки обеих версий объединяются, ничего не теряется */
+const MERGED=[];
+function mergeBlocks(L,R){const n=L.length,m=R.length;if(n*m>4e6)return null;
+ const kl=L.map(x=>JSON.stringify(x)),kr=R.map(x=>JSON.stringify(x)),dp=[];
+ for(let i=0;i<=n;i++)dp.push(new Uint16Array(m+1));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=kl[i]===kr[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+ const out=[];let i=0,j=0,gl=[],gr=[];
+ const flush=()=>{for(const x of gr)out.push(x);for(const x of gl)out.push(x);gl=[];gr=[]};
+ while(i<n||j<m){
+  if(i<n&&j<m&&kl[i]===kr[j]){flush();out.push(R[j]);i++;j++}
+  else if(j<m&&(i>=n||dp[i][j+1]>=dp[i+1][j])){gr.push(R[j]);j++}
+  else{gl.push(L[i]);i++}}
+ flush();return out}
+function noteMerge(arr,i,local,remote,preferLocal,id,rt){
+ if(!Array.isArray(local.blocks)||!Array.isArray(remote.blocks))return false;
+ if(H(JSON.stringify(local))===H(JSON.stringify(remote)))return false;
+ const bl=mergeBlocks(local.blocks,remote.blocks);if(!bl)return false;
+ const merged=Object.assign({},preferLocal?local:remote,{blocks:bl});
+ /* время склейки должно быть строго новее обеих версий, иначе сервер её отбросит */
+ arr[i]=merged;C.meta[id]={h:H(JSON.stringify(merged)),t:Math.max(Date.now(),(rt||0)+1,((C.meta[id]&&C.meta[id].t)||0)+1),s:0,d:0};MERGED.push(merged.title||'без названия');return true}
+/* пришла более СТАРАЯ запись, а у нас несохранённая правка: заметки склеиваем, остальное — копию чужой версии в корзину */
+function olderConflict(r,m){if(m.s||m.d||m.fx||r.deleted||r.data==null)return false;
+ const p=String(r.id).split(':');if(p[0]!='a')return false;const key=p[1],sub=p.slice(2).join(':');
+ const arr=S[key];if(!Array.isArray(arr))return false;const i=arr.findIndex(x=>x&&String(x.id)===sub);if(i<0)return false;
+ if(key=='notes')return noteMerge(arr,i,arr[i],r.data,true,r.id,r.t);
+ if(TRASHK[key]&&H(JSON.stringify(arr[i]))!==H(JSON.stringify(r.data))){S.trash=S.trash||[];S.trash.push({k:TRASHK[key],it:r.data,ts:Date.now()})}
+ return false}
 
 /* применить пришедшие из облака записи в S */
 function applyRows(rows){let ch=0;
  for(const r of rows){const m=C.meta[r.id];
-  if(m&&!(r.t>m.t||(r.t===1&&m.t===1&&!m.s)))continue;
+  if(m&&!(r.t>m.t||(r.t===1&&m.t===1&&!m.s))){if(olderConflict(r,m))ch++;continue}
   const p=String(r.id).split(':'),kind=p[0],key=p[1],sub=p.slice(2).join(':');
-  if(!key||LOCAL.has(key))continue;
+  if(!key||skipKey(key))continue;
   if(kind=='a'){
    if(S[key]===undefined)S[key]=[];if(!Array.isArray(S[key]))continue;
    const arr=S[key],i=arr.findIndex(x=>x&&String(x.id)===sub),old=i>=0?arr[i]:null;
+   if(old&&m&&!m.s&&!m.d&&!m.fx&&key=='notes'&&!r.deleted&&r.data&&noteMerge(arr,i,old,r.data,false,r.id,r.t)){ch++;continue}
    /* локальная несохранённая правка будет затёрта более свежей — кладём её в корзину */
-   if(old&&m&&!m.s&&!m.d&&TRASHK[key]&&(r.deleted||H(JSON.stringify(r.data))!==m.h)){S.trash=S.trash||[];S.trash.push({k:TRASHK[key],it:old,ts:Date.now()})}
+   if(old&&m&&!m.s&&!m.d&&!m.fx&&TRASHK[key]&&(r.deleted||H(JSON.stringify(r.data))!==m.h)){S.trash=S.trash||[];S.trash.push({k:TRASHK[key],it:old,ts:Date.now()})}
    if(r.deleted){if(i>=0)arr.splice(i,1);C.meta[r.id]={h:'',t:r.t,s:1,d:1}}
    else if(r.data!=null){if(i>=0)arr[i]=r.data;else arr.push(r.data);C.meta[r.id]={h:H(JSON.stringify(r.data)),t:r.t,s:1,d:0}}
    else continue;ch++}
@@ -84,6 +115,7 @@ async function pull(){let from=C.cur?new Date(Date.parse(C.cur)-5000).toISOStrin
   await idle();total+=applyRows(rows);from=rows[rows.length-1].srv;
   if(!C.cur||Date.parse(from)>Date.parse(C.cur))C.cur=from;persistS();
   if(rows.length<300)break}
+ if(MERGED.length){try{toast('🔀 Объединил две версии: '+MERGED.slice(0,3).join(', '))}catch(e){}MERGED.length=0}
  if(total){try{typeof schedN=='function'&&schedN()}catch(e){}try{render()}catch(e){}}
  return total}
 
@@ -91,7 +123,7 @@ async function push(cur){const ids=Object.keys(C.meta).filter(id=>!C.meta[id].s&
  const flush=async()=>{if(!batch.length)return;
   const r=await api('/rest/v1/docs?on_conflict=user_id,id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(batch)},60000);
   if(!r.ok)throw new Error('push '+r.status);
-  for(const row of batch){const m=C.meta[row.id];if(m&&m.t===row.t&&!m.s)m.s=1}batch=[];size=0;keep()};
+  for(const row of batch){const m=C.meta[row.id];if(m&&m.t===row.t&&!m.s){m.s=1;m.fx=0}}batch=[];size=0;keep()};
  for(const id of ids){const m=C.meta[id];if(!m.d&&cur[id]===undefined)continue;
   const row={user_id:C.auth.uid,id,t:m.t,deleted:!!m.d,data:m.d?null:cur[id]},n=JSON.stringify(row).length;
   if(n>5e6){m.skip=1;continue}
@@ -120,7 +152,7 @@ async function filesRun(){if(fbusy||!C.auth||C.bad)return;fbusy=1;let got=0;
 /* ---------- главный цикл ---------- */
 let busy=0,again=0;
 async function sync(){if(!C.auth||C.bad)return false;if(busy){again=1;return false}busy=1;let ok=false;
- try{scan();await pull();await push(scan());C.last=Date.now();C.err='';keep();ok=true;filesRun()}
+ try{scan();await pull();await push(scan());C.last=Date.now();C.err='';keep();ok=true;filesRun();autoSnap()}
  catch(e){C.err=String(e&&e.message||e)}
  finally{busy=0;if(again){again=0;setTimeout(sync,1500)}}
  try{if(ui.tab=='more'&&!(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)))render()}catch(e){}
@@ -132,6 +164,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(C.auth)
 setInterval(()=>{if(C.auth&&!document.hidden)sync()},90000);
 setTimeout(()=>{if(C.auth)sync()},3000);
 window.cloudSync=sync;
+window.cloudApi={api:(p,o,ms)=>api(p,o,ms),ok:()=>!!(C.auth&&!C.bad)};
 
 /* ---------- мгновенная синхронизация (Supabase Realtime). Если не получилось — остаётся опрос раз в 90 секунд ---------- */
 let ws=null,wsT=null,hb=null,rn=0,wsDelay=2000,lastTok='';
@@ -148,6 +181,31 @@ async function rtStart(){if(!C.auth||C.bad||ws||typeof WebSocket=='undefined')re
  w.onerror=()=>{try{w.close()}catch(e){}}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&C.auth&&!ws)rtStart()});
 setTimeout(rtStart,3500);
+
+
+/* ---------- история: снимки всех данных в облаке (откат всего приложения) ---------- */
+function snapData(){const o={};for(const k of Object.keys(S)){if(skipKey(k))continue;const v=S[k];if(v!==undefined&&typeof v!='function')o[k]=v}return o}
+const sumOf=o=>{const n=k=>Array.isArray(o[k])?o[k].length:0;return{n:n('notes'),h:n('hw'),b:n('boards')}};
+const sigNow=()=>H(Object.keys(C.meta).sort().map(id=>{const m=C.meta[id];return id+(m.d?'-':m.h)}).join('|'));
+async function takeSnap(kind){const d=snapData(),js=JSON.stringify(d);if(js.length>6e6)return false;
+ const r=await api('/rest/v1/snapshots',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({user_id:C.auth.uid,kind,data:d,size:js.length,summary:sumOf(d)})},60000);
+ if(!r.ok)throw new Error('snap '+r.status);return true}
+async function autoSnap(){if(C.snapAt&&Date.now()-C.snapAt<3600e3)return;const sig=sigNow();if(C.snapSig===sig)return;
+ try{const ok=await takeSnap('auto');C.snapAt=Date.now();if(ok)C.snapSig=sig;keep();
+  if(ok)api('/rest/v1/rpc/prune_snapshots',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{})}catch(e){}}
+async function listSnaps(){const r=await api('/rest/v1/snapshots?select=id,created_at,kind,summary,size&order=created_at.desc&limit=200');if(!r.ok)throw new Error('http '+r.status);return r.json()}
+async function restoreSnap(id){
+ const r=await api('/rest/v1/snapshots?select=data&id=eq.'+encodeURIComponent(id),{},120000);if(!r.ok)throw new Error('http '+r.status);
+ const rows=await r.json();if(!rows[0]||!rows[0].data)throw new Error('снимок пуст');const d=rows[0].data;
+ await idle();
+ try{localStorage.setItem('pl_pre_restore',JSON.stringify(snapData()))}catch(e){}
+ try{await takeSnap('prerestore')}catch(e){}
+ for(const k of Object.keys(d))if(!skipKey(k))S[k]=d[k];
+ scan();for(const id2 in C.meta)if(!C.meta[id2].s)C.meta[id2].fx=1;keep();
+ try{save()}catch(e){persistS()}
+ try{render()}catch(e){}
+ sched(300)}
+window.cloudHist={take:takeSnap,list:listSnaps,restore:restoreSnap};
 
 /* ---------- вход ---------- */
 function errMsg(j,r){const m=String((j&&(j.msg||j.error_description||j.message||j.error))||'');
@@ -183,13 +241,31 @@ function modal(){const d=document.createElement('div');d.style.cssText='position
   catch(er){msg(er.message||'Ошибка');d.querySelectorAll('button').forEach(x=>x.disabled=false)}})}
 
 /* ---------- карточка в «Ещё» ---------- */
+const KIND={auto:'авто',manual:'вручную',prerestore:'перед откатом'};
+function histModal(){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000a;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px';
+ d.innerHTML='<div class="card" style="max-width:420px;width:100%;margin:0;max-height:85vh;display:flex;flex-direction:column"><b>🕘 История приложения</b><div class="mu" style="margin:4px 0 8px">Снимки всех данных в облаке. Откат возвращает всё к выбранному моменту; текущее состояние перед этим тоже сохраняется.</div><div class="row wrap" style="margin-bottom:8px"><button class="chip" data-h="snap">📸 Сделать снимок сейчас</button></div><div id="hl" style="overflow:auto;flex:1;min-height:80px"></div><button class="g" data-h="x" style="width:100%;margin-top:8px">Закрыть</button></div>';
+ document.body.appendChild(d);const L=d.querySelector('#hl');
+ const load=async()=>{L.textContent='Загружаю…';
+  try{const rows=await listSnaps();L.textContent='';if(!rows.length){L.textContent='Снимков пока нет. Первый появится после синхронизации.';return}
+   for(const s of rows){const sm=s.summary||{},row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--bd,#8883)';
+    const tx=document.createElement('div');tx.style.flex='1';tx.innerHTML='<div>'+fmt(Date.parse(s.created_at))+' <span class="mu">· '+(KIND[s.kind]||s.kind)+'</span></div><div class="mu">'+(sm.n||0)+' заметок · '+(sm.h||0)+' ДЗ · '+(sm.b||0)+' досок · '+Math.round((s.size||0)/1024)+' КБ</div>';
+    const b=document.createElement('button');b.className='chip';b.textContent='Откатить';b.dataset.h='rb';b.dataset.id=s.id;b.dataset.t=fmt(Date.parse(s.created_at));row.append(tx,b);L.appendChild(row)}}
+  catch(e){L.textContent='Нужен интернет, чтобы открыть историю'}};
+ d.addEventListener('click',async e=>{const b=e.target.closest('[data-h]');if(!b){if(e.target===d)d.remove();return}const k=b.dataset.h;
+  if(k=='x')return d.remove();
+  if(k=='snap'){try{await takeSnap('manual');toast('✓ Снимок сделан');load()}catch(er){toast('Нет связи с облаком')}return}
+  if(k=='rb'){if(!await ask('Откатить всё приложение к состоянию на '+b.dataset.t+'? Текущее состояние сохранится как снимок «перед откатом».'))return;
+   try{toast('Откатываю…');await restoreSnap(b.dataset.id);d.remove();toast('✓ Откат выполнен')}catch(er){toast('Не получилось: '+(er.message||'нет связи'))}}});
+ load()}
+
 const fmt=t=>{const d=new Date(t);return d.toLocaleDateString('ru')+' '+d.toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})};
 function card(){const a=C.auth;
  if(!a||C.bad)return`<div class="card" data-clw="1"><b>☁️ Облако</b><div class="mu" style="margin:4px 0 8px">${C.bad?'Нужно войти заново. Всё на телефоне цело.':'Копия данных и синхронизация между устройствами. Без интернета приложение работает как обычно.'}</div><div class="row wrap"><button class="chip on" data-cl="login">${C.bad?'Войти заново':'Войти / создать аккаунт'}</button></div></div>`;
  const pend=Object.values(C.meta).filter(m=>!m.s&&!m.skip).length;
- return`<div class="card" data-clw="1"><b>☁️ Облако</b><div class="mu" style="margin:4px 0 8px">${esc(a.email||'')}<br>${C.last?'Синхронизировано: '+fmt(C.last):'Ещё не синхронизировано'}${pend?' · ждёт отправки: '+pend:''}</div><div class="row wrap"><button class="chip" data-cl="now">🔄 Синхронизировать</button><button class="chip" data-cl="out">Выйти</button></div></div>`}
+ return`<div class="card" data-clw="1"><b>☁️ Облако</b><div class="mu" style="margin:4px 0 8px">${esc(a.email||'')}<br>${C.last?'Синхронизировано: '+fmt(C.last):'Ещё не синхронизировано'}${pend?' · ждёт отправки: '+pend:''}</div><div class="row wrap"><button class="chip" data-cl="now">🔄 Синхронизировать</button><button class="chip" data-cl="hist">🕘 История</button><button class="chip" data-cl="out">Выйти</button></div></div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-cl]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();const k=b.dataset.cl;
  if(k=='login')modal();
+ else if(k=='hist')histModal();
  else if(k=='now'){toast('Синхронизирую…');const ok=await sync();toast(ok?'✓ Готово':'Нет связи с облаком — всё сохранено на телефоне, отправится позже')}
  else if(k=='out'){if(await ask('Выйти из облака? Данные на телефоне останутся.')){rtStop();C.auth=null;keep();render()}}},true);
 const _r=render;render=function(){const r=_r.apply(this,arguments);try{if(ui.tab=='more'){const app=document.querySelector('#app');if(app&&app.children[0]&&!app.querySelector('[data-clw="1"]'))app.children[0].insertAdjacentHTML('afterend',card())}}catch(e){}return r};
