@@ -40,3 +40,9 @@ drop policy if exists "own files" on storage.objects;
 create policy "own files" on storage.objects for all to authenticated
   using (bucket_id = 'files' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'files' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 5. Мгновенная синхронизация: сервер сообщает устройствам об изменениях сразу.
+do $$ begin
+  alter publication supabase_realtime add table public.docs;
+exception when others then null;
+end $$;

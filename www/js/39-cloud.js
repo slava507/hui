@@ -133,6 +133,22 @@ setInterval(()=>{if(C.auth&&!document.hidden)sync()},90000);
 setTimeout(()=>{if(C.auth)sync()},3000);
 window.cloudSync=sync;
 
+/* ---------- мгновенная синхронизация (Supabase Realtime). Если не получилось — остаётся опрос раз в 90 секунд ---------- */
+let ws=null,wsT=null,hb=null,rn=0,wsDelay=2000,lastTok='';
+function rtStop(){clearInterval(hb);clearTimeout(wsT);if(ws){const w=ws;ws=null;try{w.onclose=null;w.close()}catch(e){}}}
+async function rtStart(){if(!C.auth||C.bad||ws||typeof WebSocket=='undefined')return;
+ try{await tok()}catch(e){clearTimeout(wsT);wsT=setTimeout(rtStart,30000);return}
+ let w;try{w=new WebSocket(BASE.replace('https','wss')+'/realtime/v1/websocket?apikey='+KEY+'&vsn=1.0.0')}catch(e){return}
+ ws=w;const send=(topic,event,payload)=>{try{w.send(JSON.stringify({topic,event,payload,ref:String(++rn)}))}catch(e){}};
+ w.onopen=()=>{wsDelay=2000;lastTok=C.auth.access;
+  send('realtime:pl-docs','phx_join',{config:{broadcast:{ack:false,self:false},presence:{key:''},postgres_changes:[{event:'*',schema:'public',table:'docs',filter:'user_id=eq.'+C.auth.uid}]},access_token:C.auth.access});
+  hb=setInterval(async()=>{send('phoenix','heartbeat',{});try{await tok();if(C.auth.access!==lastTok){lastTok=C.auth.access;send('realtime:pl-docs','access_token',{access_token:lastTok})}}catch(e){}},25000)};
+ w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.event=='postgres_changes')sched(250)};
+ w.onclose=()=>{clearInterval(hb);if(ws===w)ws=null;if(C.auth&&!C.bad){clearTimeout(wsT);wsT=setTimeout(rtStart,wsDelay);wsDelay=Math.min(wsDelay*2,60000)}};
+ w.onerror=()=>{try{w.close()}catch(e){}}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&C.auth&&!ws)rtStart()});
+setTimeout(rtStart,3500);
+
 /* ---------- вход ---------- */
 function errMsg(j,r){const m=String((j&&(j.msg||j.error_description||j.message||j.error))||'');
  if(/invalid login|invalid credentials/i.test(m))return'Неверная почта или пароль';
@@ -163,7 +179,7 @@ function modal(){const d=document.createElement('div');d.style.cssText='position
   try{const j=await authCall(k=='up',em,pw);
    if(j=='confirm'){msg('Аккаунт создан. Открой письмо от Supabase, подтверди почту и нажми «Войти».');d.querySelectorAll('button').forEach(x=>x.disabled=false);return}
    try{document.activeElement.blur()}catch(e){}
-   d.remove();onLogin(j);toast('✓ Вошёл. Синхронизирую…');sync().then(ok=>{toast(ok?'✓ Данные в облаке':'Данные сохранятся в облако, как появится связь');try{render()}catch(e){}})}
+   d.remove();onLogin(j);rtStart();toast('✓ Вошёл. Синхронизирую…');sync().then(ok=>{toast(ok?'✓ Данные в облаке':'Данные сохранятся в облако, как появится связь');try{render()}catch(e){}})}
   catch(er){msg(er.message||'Ошибка');d.querySelectorAll('button').forEach(x=>x.disabled=false)}})}
 
 /* ---------- карточка в «Ещё» ---------- */
@@ -175,7 +191,7 @@ function card(){const a=C.auth;
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-cl]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();const k=b.dataset.cl;
  if(k=='login')modal();
  else if(k=='now'){toast('Синхронизирую…');const ok=await sync();toast(ok?'✓ Готово':'Нет связи с облаком — всё сохранено на телефоне, отправится позже')}
- else if(k=='out'){if(await ask('Выйти из облака? Данные на телефоне останутся.')){C.auth=null;keep();render()}}},true);
+ else if(k=='out'){if(await ask('Выйти из облака? Данные на телефоне останутся.')){rtStop();C.auth=null;keep();render()}}},true);
 const _r=render;render=function(){const r=_r.apply(this,arguments);try{if(ui.tab=='more'){const app=document.querySelector('#app');if(app&&app.children[0]&&!app.querySelector('[data-clw="1"]'))app.children[0].insertAdjacentHTML('afterend',card())}}catch(e){}return r};
 try{if(ui.tab=='more')render()}catch(e){}
 })();

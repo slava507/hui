@@ -1,5 +1,5 @@
 /* ===== Обновление: шаблоны заметок · ДЗ с пары · автокопии · настройка главной и оформления ===== */
-window.BUILD='2026-12-06 · v5 · Облако, Пасьянс, Досье, Доска в Заметках';
+window.BUILD='2026-12-06 · v6 · Сайт, автообновление, Облако, Пасьянс, Досье, Доска в Заметках';
 (function(){
 const st=document.createElement('style');st.textContent=`
 .tplb{width:100%;text-align:left;margin:6px 0;display:flex;gap:10px;align-items:center}.tplb .tx2{flex:1;min-width:0}.tplb small{display:block;opacity:.65;font-size:12px}
