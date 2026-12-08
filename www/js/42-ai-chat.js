@@ -26,14 +26,22 @@ function context(q){
  return L.join('\n').slice(0,15000)}
 
 /* ---- запрос ---- */
-let busy=0;
+let busy=0,streaming=0;
 async function ask(q){q=String(q||'').trim();if(!q||busy)return;
  HIST.push({r:'u',t:q});keepH();busy=1;draw();
  const ca=window.cloudApi;
  try{
   if(!ca||!ca.ok()){HIST.push({r:'m',t:'Чтобы пользоваться помощником, войди в облако: Ещё → Облако → «Войти».'});return}
-  const body={messages:HIST.slice(-12).map(x=>({role:x.r=='u'?'user':'model',text:x.t})),context:context(q)};
+  const body={messages:HIST.slice(-12).map(x=>({role:x.r=='u'?'user':'model',text:x.t})),context:context(q),stream:true};
   const r=await ca.api('/functions/v1/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},60000);
+  if(r.ok&&/ndjson/.test((r.headers&&r.headers.get&&r.headers.get('content-type'))||'')&&r.body&&r.body.getReader){
+   /* ответ приходит кусками: текст растёт на экране сразу, не ждём конца */
+   const msg={r:'m',t:''},rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+   for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+    while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;let o;try{o=JSON.parse(line)}catch(e){continue}
+     if(o.t){if(!msg.t){HIST.push(msg);streaming=1}msg.t+=o.t;draw()}else if(o.done)msg.model=o.model}}
+   if(!msg.t)HIST.push({r:'m',t:'⚠ ИИ вернул пустой ответ. Попробуй ещё раз.'});
+   return}
   const j=await r.json().catch(()=>({}));
   if(r.ok&&j.text)HIST.push({r:'m',t:j.text,model:j.model});
   else if(r.status==429)HIST.push({r:'m',t:'⏳ Дневной лимит вопросов исчерпан. Завтра снова.'});
@@ -41,14 +49,14 @@ async function ask(q){q=String(q||'').trim();if(!q||busy)return;
   else if(j.error=='no_key'||j.error=='key')HIST.push({r:'m',t:'⚠ Ключ Gemini не задан или не подходит. Проверь секрет GEMINI_API_KEY в Supabase.'});
   else HIST.push({r:'m',t:'⚠ ИИ сейчас недоступен ('+(j.error||r.status)+'). Попробуй чуть позже.'})}
  catch(e){HIST.push({r:'m',t:navigator.onLine===false?'Нет интернета. Помощнику он нужен, всё остальное в приложении работает без него.':'Не удалось связаться с функцией помощника ('+String(e&&e.message||e).slice(0,80)+'). Проверь в Supabase: функция ai установлена, а у неё выключена проверка JWT (Verify JWT).'})}
- finally{busy=0;keepH();draw()}}
+ finally{busy=0;streaming=0;keepH();draw()}}
 
 /* ---- окно чата ---- */
 const md=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^\s*[-*•]\s+/gm,'• ').replace(/\n/g,'<br>');
 const CHIPS=['План на сегодня','Что горит по ДЗ?','Что завтра по парам?','Как лучше распределить неделю?'];
 let ov=null;
 function draw(){if(!ov)return;const box=ov.querySelector('#ai_m');if(!box)return;
- box.innerHTML=(HIST.length?HIST.map(x=>`<div style="display:flex;justify-content:${x.r=='u'?'flex-end':'flex-start'};margin:6px 0"><div style="max-width:88%;padding:8px 12px;border-radius:14px;${x.r=='u'?'background:var(--ac);color:#fff':'background:var(--card);border:1px solid var(--bd)'}">${md(x.t)}</div></div>`).join(''):'<div class="mu" style="margin-top:20px;text-align:center">Спроси про расписание, ДЗ, экзамены или свои заметки.<br>Я вижу твои данные из приложения.</div>')+(busy?'<div class="mu" style="margin:6px 0">печатает…</div>':'');
+ box.innerHTML=(HIST.length?HIST.map(x=>`<div style="display:flex;justify-content:${x.r=='u'?'flex-end':'flex-start'};margin:6px 0"><div style="max-width:88%;padding:8px 12px;border-radius:14px;${x.r=='u'?'background:var(--ac);color:#fff':'background:var(--card);border:1px solid var(--bd)'}">${md(x.t)}</div></div>`).join(''):'<div class="mu" style="margin-top:20px;text-align:center">Спроси про расписание, ДЗ, экзамены или свои заметки.<br>Я вижу твои данные из приложения.</div>')+(busy&&!streaming?'<div class="mu" style="margin:6px 0">печатает…</div>':'');
  box.scrollTop=box.scrollHeight}
 function open(){if(ov)return;ov=document.createElement('div');
  ov.style.cssText='position:fixed;inset:0;z-index:35;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)';
