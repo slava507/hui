@@ -26,7 +26,7 @@ function H(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const 
    m:ключ:под — запись словаря (все значения — объекты/массивы)
    s:ключ     — всё остальное целиком (настройки, числа, строки) */
 /* расписание из ссылки каждое устройство скачивает само — его не синхронизируем */
-const skipKey=k=>LOCAL.has(k)||(k=='events'&&!!S.icsUrl);
+const skipKey=k=>LOCAL.has(k)||(k=='events'&&!!(S.icsUrl||S.mirrorGroup));
 function snap(){const o={};
  for(const k of Object.keys(S)){if(skipKey(k))continue;const v=S[k];if(v===undefined||typeof v=='function')continue;
   if(Array.isArray(v)&&v.every(x=>isO(x)&&x.id!=null&&x.id!=='')){const seen=new Set;for(const x of v){const id=String(x.id);if(seen.has(id))continue;seen.add(id);o['a:'+k+':'+id]=x}}

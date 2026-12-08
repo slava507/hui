@@ -40,7 +40,7 @@ async function ask(q){q=String(q||'').trim();if(!q||busy)return;
   else if(r.status==404)HIST.push({r:'m',t:'Функция помощника ещё не установлена в Supabase. Нужно один раз добавить её по инструкции.'});
   else if(j.error=='no_key'||j.error=='key')HIST.push({r:'m',t:'⚠ Ключ Gemini не задан или не подходит. Проверь секрет GEMINI_API_KEY в Supabase.'});
   else HIST.push({r:'m',t:'⚠ ИИ сейчас недоступен ('+(j.error||r.status)+'). Попробуй чуть позже.'})}
- catch(e){HIST.push({r:'m',t:'Нет связи. Помощнику нужен интернет, всё остальное в приложении работает без него.'})}
+ catch(e){HIST.push({r:'m',t:navigator.onLine===false?'Нет интернета. Помощнику он нужен, всё остальное в приложении работает без него.':'Не удалось связаться с функцией помощника ('+String(e&&e.message||e).slice(0,80)+'). Проверь в Supabase: функция ai установлена, а у неё выключена проверка JWT (Verify JWT).'})}
  finally{busy=0;keepH();draw()}}
 
 /* ---- окно чата ---- */
