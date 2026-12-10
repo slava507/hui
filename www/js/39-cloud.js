@@ -20,6 +20,8 @@ const isO=x=>x&&typeof x=='object'&&!Array.isArray(x);
 function H(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
  return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)+'.'+s.length}
+/* хэш, не зависящий от порядка полей (сервер хранит jsonb и может менять порядок) — им узнаём «эхо» своей же версии */
+function HC(v){const c=x=>Array.isArray(x)?x.map(c):x&&typeof x=='object'?Object.keys(x).sort().reduce((o,k)=>{if(x[k]!==undefined)o[k]=c(x[k]);return o},{}):x;return H(JSON.stringify(c(v)))}
 
 /* ---------- разбиение S на записи ----------
    a:ключ:id  — элемент массива с id (заметки, ДЗ, доски…)
@@ -61,9 +63,10 @@ function noteMerge(arr,i,local,remote,preferLocal,id,rt){
  const bl=mergeBlocks(local.blocks,remote.blocks);if(!bl)return false;
  const merged=Object.assign({},preferLocal?local:remote,{blocks:bl});
  /* время склейки должно быть строго новее обеих версий, иначе сервер её отбросит */
- arr[i]=merged;C.meta[id]={h:H(JSON.stringify(merged)),t:Math.max(Date.now(),(rt||0)+1,((C.meta[id]&&C.meta[id].t)||0)+1),s:0,d:0};MERGED.push(merged.title||'без названия');return true}
+ arr[i]=merged;C.meta[id]={h:H(JSON.stringify(merged)),sh:HC(remote),t:Math.max(Date.now(),(rt||0)+1,((C.meta[id]&&C.meta[id].t)||0)+1),s:0,d:0};MERGED.push(merged.title||'без названия');return true}
 /* пришла более СТАРАЯ запись, а у нас несохранённая правка: заметки склеиваем, остальное — копию чужой версии в корзину */
 function olderConflict(r,m){if(m.s||m.d||m.fx||r.deleted||r.data==null)return false;
+ if(HC(r.data)===m.sh)return false; /* это эхо нашей же, уже отправленной версии — не конфликт */
  const p=String(r.id).split(':');if(p[0]!='a')return false;const key=p[1],sub=p.slice(2).join(':');
  const arr=S[key];if(!Array.isArray(arr))return false;const i=arr.findIndex(x=>x&&String(x.id)===sub);if(i<0)return false;
  if(key=='notes')return noteMerge(arr,i,arr[i],r.data,true,r.id,r.t);
@@ -83,7 +86,7 @@ function applyRows(rows){let ch=0;
    /* локальная несохранённая правка будет затёрта более свежей — кладём её в корзину */
    if(old&&m&&!m.s&&!m.d&&!m.fx&&TRASHK[key]&&(r.deleted||H(JSON.stringify(r.data))!==m.h)){S.trash=S.trash||[];S.trash.push({k:TRASHK[key],it:old,ts:Date.now()})}
    if(r.deleted){if(i>=0)arr.splice(i,1);C.meta[r.id]={h:'',t:r.t,s:1,d:1}}
-   else if(r.data!=null){if(i>=0)arr[i]=r.data;else arr.push(r.data);C.meta[r.id]={h:H(JSON.stringify(r.data)),t:r.t,s:1,d:0}}
+   else if(r.data!=null){if(i>=0)arr[i]=r.data;else arr.push(r.data);C.meta[r.id]={h:H(JSON.stringify(r.data)),sh:HC(r.data),t:r.t,s:1,d:0}}
    else continue;ch++}
   else if(kind=='m'){
    if(S[key]===undefined)S[key]={};if(!isO(S[key]))continue;
@@ -123,7 +126,7 @@ async function push(cur){const ids=Object.keys(C.meta).filter(id=>!C.meta[id].s&
  const flush=async()=>{if(!batch.length)return;
   const r=await api('/rest/v1/docs?on_conflict=user_id,id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(batch)},60000);
   if(!r.ok)throw new Error('push '+r.status);
-  for(const row of batch){const m=C.meta[row.id];if(m&&m.t===row.t&&!m.s){m.s=1;m.fx=0}}batch=[];size=0;keep()};
+  for(const row of batch){const m=C.meta[row.id];if(m)m.sh=row.deleted?'':HC(row.data);if(m&&m.t===row.t&&!m.s){m.s=1;m.fx=0}}batch=[];size=0;keep()};
  for(const id of ids){const m=C.meta[id];if(!m.d&&cur[id]===undefined)continue;
   const row={user_id:C.auth.uid,id,t:m.t,deleted:!!m.d,data:m.d?null:cur[id]},n=JSON.stringify(row).length;
   if(n>5e6){m.skip=1;continue}
