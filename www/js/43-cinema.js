@@ -5,7 +5,9 @@
 (function(){
 S.media=S.media||[];
 const F=(...a)=>(window.CapacitorWebFetch||window.fetch).apply(window,a);
-const KEY=()=>{try{return(localStorage.getItem('pl_tmdb')||'').trim()}catch(e){return''}};
+/* ↓↓↓ ВСТАВЬ СВОЙ КЛЮЧ TMDB МЕЖДУ КАВЫЧКАМИ (тогда вводить его в приложении не нужно) ↓↓↓ */
+const BUILTIN='';
+const KEY=()=>{let k='';try{k=(localStorage.getItem('pl_tmdb')||'').trim()}catch(e){}return k||BUILTIN};
 const KN={f:['Фильм','🎬','Фильмы'],s:['Сериал','📺','Сериалы'],b:['Книга','📖','Книги']};
 const MS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const WORDS=['','Мимо','Слабо','Так себе','Средне','Нормально','Неплохо','Хорошо','Очень хорошо','Великолепно','Шедевр'];
@@ -21,7 +23,7 @@ const grain="url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/sv
 const st=document.createElement('style');st.textContent=`
 html body.cine{background:radial-gradient(80% 45% at 50% 0,#2a0c14,transparent 72%),linear-gradient(180deg,#0b0709,#120a0d 60%,#080506) fixed!important}
 body.cine #fab,body.cine #aur,body.cine #sea,body.cine #tod,body.cine #fx{display:none!important}
-.ci{--gold:#c9a45c;--gl:#f1d9a0;--iv:#efe6d4;--mt:#9a8f80;position:relative;color:var(--iv);min-height:80vh}
+.ci{overflow-x:clip;--gold:#c9a45c;--gl:#f1d9a0;--iv:#efe6d4;--mt:#9a8f80;position:relative;color:var(--iv);min-height:80vh}
 .ci button,.kdl button{background:none;box-shadow:none;border:0;color:inherit;font:inherit;cursor:pointer;min-height:0;overflow:visible}
 .kbeam{position:fixed;top:0;left:50%;width:150vw;height:75vh;margin-left:-75vw;background:linear-gradient(180deg,#ffe2a024,transparent 75%);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);pointer-events:none;z-index:0;animation:kfk 5s ease-in-out infinite}
 @keyframes kfk{0%,100%{opacity:.8}45%{opacity:1}50%{opacity:.6}55%{opacity:.95}}
@@ -74,11 +76,11 @@ body.cine #fab,body.cine #aur,body.cine #sea,body.cine #tod,body.cine #fx{displa
 .kchips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.kcp{padding:4px 11px;border-radius:8px;border:1px solid #c9a45c55;font-size:12px;color:var(--gl)}.kcp b{font-family:Georgia,serif;font-size:14px}
 .kact{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0 14px}.kheart{width:46px;height:46px;border-radius:50%;border:1px solid #c9a45c55!important;font-size:22px;color:var(--mt);transition:.3s}.kheart.on{color:#ff5e7e;border-color:#ff5e7e!important;text-shadow:0 0 12px #ff5e7e;background:#ff5e7e14!important}.kheart.kpop{animation:kpp .5s}
 @keyframes kpp{40%{transform:scale(1.4)}}
-.kbox{background:linear-gradient(160deg,#ffffff0b,#ffffff04);border:1px solid #c9a45c2e;border-radius:16px;padding:14px;margin-bottom:12px;animation:kin .6s .25s both}.kbox h3{margin:0 0 8px;font:600 15px Georgia,serif;color:var(--gl);letter-spacing:.06em}
-.kbig{text-align:center;font:700 54px Georgia,serif;background:linear-gradient(100deg,#8a6a2c,#f1d9a0 40%,#c9a45c 60%,#8a6a2c) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:kshim 5s linear infinite;line-height:1}.kbig small{font-size:18px;opacity:.7}
+.kbox{box-sizing:border-box;overflow:hidden;background:linear-gradient(160deg,#ffffff0b,#ffffff04);border:1px solid #c9a45c2e;border-radius:16px;padding:14px;margin-bottom:12px;animation:kin .6s .25s both}.kbox h3{margin:0 0 8px;font:600 15px Georgia,serif;color:var(--gl);letter-spacing:.06em}
+.kbig{text-align:center;white-space:nowrap;font:700 54px Georgia,serif;background:linear-gradient(100deg,#8a6a2c,#f1d9a0 40%,#c9a45c 60%,#8a6a2c) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:kshim 5s linear infinite;line-height:1}.kbig small{font-size:18px;opacity:.7}
 .kwd{text-align:center;color:var(--mt);font:italic 14px Georgia,serif;margin:4px 0 10px;min-height:18px}
-.kfr{display:flex;gap:4px;padding:10px 6px;background:#080506;border-radius:6px;border-top:6px dotted #c9a45c55;border-bottom:6px dotted #c9a45c55}
-.kfr button{flex:1;height:38px;border-radius:3px;background:#1a1216;color:#6b5f52!important;font:700 14px Georgia,serif;transition:.2s}.kfr button.on{background:linear-gradient(160deg,#f1d9a0,#c9a45c);color:#1a0d05!important;box-shadow:0 0 12px #c9a45c66;transform:translateY(-2px)}
+.kfr{display:flex;box-sizing:border-box;width:100%;gap:4px;padding:10px 6px;background:#080506;border-radius:6px;border-top:6px dotted #c9a45c55;border-bottom:6px dotted #c9a45c55}
+.kfr button{flex:1 1 0;min-width:0;padding:0;height:38px;border-radius:3px;background:#1a1216;color:#6b5f52!important;font:700 14px Georgia,serif;transition:.2s}.kfr button.on{background:linear-gradient(160deg,#f1d9a0,#c9a45c);color:#1a0d05!important;box-shadow:0 0 12px #c9a45c66;transform:translateY(-2px)}
 .kov{font:15px/1.6 Georgia,serif;color:#d8cdb8;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}.kov.x{display:block}
 .kcr{font-size:13px;color:var(--mt);margin-top:8px;line-height:1.5}.kcr b{color:var(--gl);font-weight:600}
 .kc1{padding:10px 0;border-top:1px solid #c9a45c22;white-space:pre-wrap;line-height:1.5}.kcd{display:flex;justify-content:space-between;font-size:11px;color:var(--gold);letter-spacing:.08em;margin-bottom:4px}.kcd button{color:var(--mt)!important}
@@ -115,7 +117,7 @@ const IMG='https://image.tmdb.org/t/p/';
 async function tm(path,params){const k=KEY();if(!k)throw new Error('nokey');const u=new URL('https://api.themoviedb.org/3'+path);Object.entries(params||{}).forEach(([a,b])=>u.searchParams.set(a,b));
  const h={};if(k.startsWith('eyJ'))h.Authorization='Bearer '+k;else u.searchParams.set('api_key',k);
  const r=await F(u.toString(),{headers:h});if(r.status==401)throw new Error('badkey');if(!r.ok)throw new Error('http '+r.status);return r.json()}
-async function tmSearch(q,kind){const d=await tm('/search/'+(kind=='f'?'movie':'tv'),{query:q,language:'ru-RU',include_adult:'false'});
+async function tmSearch(q,kind,year){const path='/search/'+(kind=='f'?'movie':'tv'),pr={query:q,language:'ru-RU',include_adult:'false'};if(year)pr[kind=='f'?'year':'first_air_date_year']=year;let d=await tm(path,pr);if(year&&!(d.results||[]).length){delete pr.year;delete pr.first_air_date_year;d=await tm(path,pr)}
  return(d.results||[]).slice(0,12).map(x=>({src:'tm',id:x.id,kind,t:x.title||x.name||'',year:(x.release_date||x.first_air_date||'').slice(0,4),ov:x.overview||'',rt:x.vote_average?+x.vote_average.toFixed(1):0,thumb:x.poster_path?IMG+'w92'+x.poster_path:'',poster:x.poster_path?IMG+'w500'+x.poster_path:''}))}
 async function tmFull(r){const typ=r.kind=='f'?'movie':'tv',d=await tm('/'+typ+'/'+r.id,{language:'ru-RU',append_to_response:'credits'});let ov=d.overview;
  if(!ov){try{ov=(await tm('/'+typ+'/'+r.id,{language:'en-US'})).overview||''}catch(e){}}
@@ -157,6 +159,7 @@ function detail(m){const c=ui.cin,meta=[KN[m.kind][1]+' '+KN[m.kind][0],m.year,(
  <h2 class="kh2">${esc(m.t)}</h2><div class="kmeta">${meta}</div>
  <div class="kchips">${m.rt?`<span class="kcp">TMDB <b>${(+m.rt).toFixed(1)}</b></span>`:''}${m.my?`<span class="kcp">Моя <b>${m.my}</b></span>`:''}${m.doneAt&&m.st=='done'?`<span class="kcp">${fd(m.doneAt)}</span>`:''}</div>
  <div class="kact"><button class="kheart${m.fav?' on':''}${c.pop?' kpop':''}" data-kx="fav">${m.fav?'♥':'♡'}</button>${['want','now','done'].map(s=>`<button class="kch${m.st==s?' on':''}" data-kx="st:${s}">${stLab(m.kind,s)}</button>`).join('')}</div>
+ <div class="kact" style="margin-top:-4px"><button class="kg" data-kx="where">${m.kind=='b'?'📚 Где читать':'▶ Где смотреть'}</button></div>
  <div class="kbox"><h3>Моя оценка</h3><div class="kbig">${m.my||'—'}<small> / 10</small></div><div class="kwd">${WORDS[m.my||0]||(m.my?'':'Нажми на кадр, чтобы оценить')}</div><div class="kfr">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<button class="${m.my>=i?'on':''}" data-kx="rate:${i}">${i}</button>`).join('')}</div></div>
  ${pr?`<div class="kbox"><h3>Прогресс</h3><input id="kd_p" value="${esc(m.prog||'')}" placeholder="${pr}"></div>`:''}
  ${m.ov?`<div class="kbox"><h3>О чём</h3><div class="kov${c.ovx?' x':''}">${esc(m.ov)}</div>${m.ov.length>260?`<button class="kch" style="margin-top:8px" data-kx="ovx">${c.ovx?'Свернуть':'Читать полностью'}</button>`:''}${m.dir?`<div class="kcr"><b>${m.kind=='b'?'Автор':m.kind=='s'?'Создатель':'Режиссёр'}:</b> ${esc(m.dir)}</div>`:''}${(m.cast||[]).length?`<div class="kcr"><b>В ролях:</b> ${m.cast.map(esc).join(', ')}</div>`:''}</div>`:(m.dir?`<div class="kbox"><div class="kcr" style="margin:0"><b>${m.kind=='b'?'Автор':'Режиссёр'}:</b> ${esc(m.dir)}</div></div>`:'')}
@@ -175,12 +178,12 @@ document.addEventListener('pointermove',e=>{if(ui.tab!='cine'||eco())return;cons
 document.addEventListener('pointerup',untilt);document.addEventListener('pointercancel',untilt);
 
 /* ---------- окна ---------- */
-let D=null,FM=null;
+let D=null,FM=null,IM=null;
 function dlg(html,onClose){const el=document.createElement('div');el.className='kdl';el.innerHTML='<div class="kdi">'+html+'</div>';document.body.appendChild(el);el.addEventListener('click',ev=>{if(ev.target===el){el.remove();onClose&&onClose()}});return el}
 function closeD(){if(D&&D.el)D.el.remove();D=null}
 function addDlg(){const c=ui.cin;D={kind:c.kind=='all'?'f':c.kind,q:'',res:[],tok:0,st:c.sec=='want'?'want':'done',fav:c.sec=='fav'};
  const chips=()=>`<div class="kchs">${['f','s','b'].map(k=>`<button class="kch${D.kind==k?' on':''}" data-kx="dk:${k}">${KN[k][1]} ${KN[k][2]}</button>`).join('')}</div><div class="kchs"><button class="kch${D.st=='want'?' on':''}" data-kx="dw:want">🎯 Хочу</button><button class="kch${D.st=='done'?' on':''}" data-kx="dw:done">🎟 Уже было</button><button class="kch${D.fav?' on':''}" data-kx="dfv">♥ В любимое</button></div>`;
- D.el=dlg(`<div class="kdh"><b>Добавить</b><button data-kx="dx">✕</button></div>${chips()}<input id="kd_q" placeholder="Начни вводить название…" autocomplete="off"><div id="kd_r"></div><button class="kg" style="width:100%;margin-top:8px" data-kx="dman">✎ Нет в списке — вписать вручную</button>`,()=>{D=null});
+ D.el=dlg(`<div class="kdh"><b>Добавить</b><button data-kx="dx">✕</button></div>${chips()}<input id="kd_q" placeholder="Начни вводить название…" autocomplete="off"><div id="kd_r"></div><div class="kchs" style="margin-top:8px"><button class="kg" data-kx="dimp">📥 Вставить списком</button><button class="kg" data-kx="dman">✎ Вручную</button></div>`,()=>{D=null});
  paintRes();setTimeout(()=>{const i=D&&D.el.querySelector('#kd_q');i&&i.focus()},300)}
 function dchips(){if(!D)return;D.el.querySelectorAll('[data-kx^="dk:"]').forEach(b=>b.classList.toggle('on',b.dataset.kx=='dk:'+D.kind));D.el.querySelectorAll('[data-kx^="dw:"]').forEach(b=>b.classList.toggle('on',b.dataset.kx=='dw:'+D.st));const f=D.el.querySelector('[data-kx="dfv"]');f&&f.classList.toggle('on',D.fav)}
 function paintRes(){if(!D)return;const r=D.el.querySelector('#kd_r');if(!r)return;
@@ -205,9 +208,52 @@ function formDlg(m){const st0=D;FM={m,kind:m?m.kind:(D?D.kind:'f'),st:m?m.st:(D?
  <label>Описание<textarea id="kf_o" rows="4">${esc(v.ov||'')}</textarea></label>${m&&m.st=='done'?`<label>Дата просмотра<input id="kf_d" type="date" value="${esc(m.doneAt||'')}"></label>`:''}
  <label>Обложка</label><div class="kchs" style="align-items:center"><button class="kg" data-kx="fpic">🖼 Из галереи</button><span id="kf_s" class="kh0">${m&&m.cov?'есть':''}</span></div><input type="file" id="kf_f" accept="image/*" hidden>
  <button class="kgb" style="width:100%;margin-top:14px" data-kx="fsave">Сохранить</button>`,()=>{FM=null})}
-function setDlg(){const k=KEY();const el=dlg(`<div class="kdh"><b>⚙ Ключ TMDB</b><button data-kx="sx">✕</button></div><div class="kh0">Нужен для автопоиска фильмов и сериалов. Бесплатно: themoviedb.org → Настройки → API. Подойдёт короткий «API Key» или длинный «API Read Access Token» (начинается с eyJ).<br>Ключ хранится только на этом устройстве и в облако не уходит.</div><label>Ключ<input id="ks_k" value="${esc(k)}" placeholder="Вставь ключ" autocomplete="off"></label>
+function whereDlg(m){const q=encodeURIComponent(m.t+(m.year?' '+m.year:'')),qt=encodeURIComponent(m.t),tid=(m.ref||'').startsWith('tm:')?m.ref.slice(3):'';
+ const L=m.kind=='b'?[['📚 Литрес','https://www.litres.ru/search/?q='+qt],['📖 Livelib','https://www.livelib.ru/find/'+qt]]:[['🎬 Кинопоиск','https://www.kinopoisk.ru/index.php?kp_query='+qt],['🔎 JustWatch — где доступно легально','https://www.justwatch.com/ru/search?q='+qt],['▶ Трейлер на YouTube','https://www.youtube.com/results?search_query='+q+'+трейлер'],...(tid?[['ℹ️ Страница на TMDB','https://www.themoviedb.org/'+(m.kind=='f'?'movie':'tv')+'/'+tid]]:[])];
+ dlg(`<div class="kdh"><b>${esc(m.t)}</b><button data-kx="wx">✕</button></div>${L.map(([n,u])=>`<a class="kg" style="display:block;text-align:center;margin:8px 0;text-decoration:none" href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}`)}
+function setDlg(){const k=KEY();const el=dlg(`<div class="kdh"><b>⚙ Ключ TMDB</b><button data-kx="sx">✕</button></div><div class="kh0">${BUILTIN?'✓ В приложение уже вшит ключ — вводить ничего не нужно. Поле ниже можно использовать, чтобы заменить его своим.<br><br>':''}Нужен для автопоиска фильмов и сериалов. Бесплатно: themoviedb.org → Настройки → API. Подойдёт короткий «API Key» или длинный «API Read Access Token» (начинается с eyJ).<br>Ключ хранится только на этом устройстве и в облако не уходит.</div><label>Ключ<input id="ks_k" value="${esc(k)}" placeholder="Вставь ключ" autocomplete="off"></label>
  <div class="kchs" style="margin-top:12px"><button class="kgb" data-kx="ssave">Сохранить и проверить</button><button class="kg" data-kx="sdel">Удалить ключ</button></div><div id="ks_m" class="kh0" style="margin-top:6px"></div>`);el.dataset.set=1}
 const closeSet=()=>document.querySelectorAll('.kdl[data-set]').forEach(x=>x.remove());
+
+
+/* ---------- вставка списком ---------- */
+const KP={'ф':'f','фильм':'f','с':'s','сериал':'s','к':'b','книга':'b'};
+function parseList(txt,def){const out=[];for(const raw of String(txt).split(/\r?\n/)){let l=raw.trim();if(!l||l[0]=='#')continue;let kind=def;
+ const pm=l.match(/^(фильм|сериал|книга|ф|с|к)\s*[:：]\s*(.+)$/i);if(pm){kind=KP[pm[1].toLowerCase()];l=pm[2]}
+ const parts=l.split(/\s*[;|\t]\s*/).filter(x=>x!=='');let t=parts.shift()||'',year='',my=0;const cm=[];
+ const ym=t.match(/^(.*?)\s*[\(\[]\s*(\d{4})\s*[\)\]]\s*$/);if(ym){t=ym[1].trim();year=ym[2]}
+ for(const p of parts){if(!year&&/^\d{4}$/.test(p))year=p;else if(!my&&/^\d{1,2}(?:[.,]\d)?\s*(?:\/\s*10)?$/.test(p)){const n=Math.round(parseFloat(p.replace(',','.')));if(n>=1&&n<=10)my=n;else cm.push(p)}else cm.push(p)}
+ if(t)out.push({raw,t,year,my,cm:cm.join('; '),kind})}
+ return out}
+async function findOne(l){if(l.kind=='b'){const rs=await olSearch(l.t);if(!rs.length)return null;const y=+l.year,near=x=>y&&x.year&&Math.abs(+x.year-y)<=1;return rs.find(x=>near(x)&&x.poster)||rs.find(near)||rs.find(x=>x.poster)||rs[0]}
+ const rs=await tmSearch(l.t,l.kind,l.year);if(!rs.length)return null;return rs.find(x=>l.year&&x.year==l.year)||rs[0]}
+function impDlg(){const def=D?D.kind:(ui.cin.kind=='all'?'f':ui.cin.kind);IM={kind:def,st:D&&D.st=='done'?'want':(D?D.st:'want'),fav:D?D.fav:false};closeD();
+ const ch=()=>`<div class="kchs">${['f','s','b'].map(k=>`<button class="kch${IM.kind==k?' on':''}" data-kx="ik:${k}">${KN[k][1]} ${KN[k][2]}</button>`).join('')}</div><div class="kchs"><button class="kch${IM.st=='want'?' on':''}" data-kx="iw:want">🎯 Хочу</button><button class="kch${IM.st=='done'?' on':''}" data-kx="iw:done">🎟 Уже было</button><button class="kch${IM.fav?' on':''}" data-kx="ifv">♥ В любимое</button></div>`;
+ IM.el=dlg(`<div class="kdh"><b>📥 Вставить списком</b><button data-kx="ix">✕</button></div><div class="kh0">По строке на запись: <b>Название; год; моя оценка; комментарий</b>. Год, оценка и комментарий необязательны, можно писать и «Название (2014)». Для смешанного списка начни строку с «ф:», «с:» или «к:». Если указана оценка, запись попадёт в «Просмотрено».<br>Описание, постер и оценка TMDB подтянутся сами по названию и году.</div>${ch()}<textarea id="ki_t" rows="9" style="margin-top:6px" placeholder="Интерстеллар; 2014; 10; плакал на органе&#10;с: Во все тяжкие; 2008; 10&#10;к: Мастер и Маргарита; ; 9; перечитывал&#10;Начало (2010)"></textarea><div class="kchs" style="margin-top:10px"><button class="kgb" id="ki_b" data-kx="igo">Загрузить</button></div><div id="ki_p" class="kh0" style="margin-top:6px"></div>`,()=>{if(IM){IM.stop=1;if(!IM.run)IM=null}})}
+function ichips(){if(!IM)return;IM.el.querySelectorAll('[data-kx^="ik:"]').forEach(b=>b.classList.toggle('on',b.dataset.kx=='ik:'+IM.kind));IM.el.querySelectorAll('[data-kx^="iw:"]').forEach(b=>b.classList.toggle('on',b.dataset.kx=='iw:'+IM.st));const f=IM.el.querySelector('[data-kx="ifv"]');f&&f.classList.toggle('on',IM.fav)}
+async function runImp(){const ta=IM.el.querySelector('#ki_t'),P=IM.el.querySelector('#ki_p'),B=IM.el.querySelector('#ki_b'),L=parseList(ta.value,IM.kind);
+ if(!L.length)return toast('⚠ Впиши хотя бы одну строку');
+ if(L.some(l=>l.kind!='b')&&!KEY()){P.textContent='Для фильмов и сериалов нужен ключ TMDB (кнопка ⚙ в шапке раздела).';return}
+ IM.run=1;IM.stop=0;B.textContent='Остановить';
+ const res=new Array(L.length),dups=new Set(),nf=[],have=new Set(S.media.map(m=>m.ref).filter(Boolean)),base=Date.now();let idx=0,done=0,net=0,bad=0;
+ const upd=()=>{P.textContent='Обработано '+done+' из '+L.length+'…'};upd();
+ const mk=(l,n,r,x,cov)=>{x=x||{};r=r||{};const st=l.my?'done':IM.st;return{id:uid(),kind:l.kind,t:x.t||r.t||l.t,year:x.year||r.year||l.year,ov:x.ov||r.ov||'',genres:x.genres||[],rt:x.rt||r.rt||0,dir:x.dir||r.dir||'',cast:x.cast||[],runtime:x.runtime||0,seasons:x.seasons||0,eps:x.eps||0,pages:r.pages||0,cov:cov||null,st,fav:IM.fav,my:l.my,cm:l.cm?[{id:uid(),t:l.cm,ts:base}]:[],prog:'',ts:base-n,doneAt:st=='done'?ymd(new Date()):'',ref:r.id?(r.src=='tm'?'tm:':'ol:')+r.id:''}};
+ const work=async()=>{while(!IM.stop){const n=idx++;if(n>=L.length)return;const l=L[n];
+  try{const r=await findOne(l);
+   if(!r){nf.push(l.t);res[n]=mk(l,n)}
+   else{const ref=(r.src=='tm'?'tm:':'ol:')+r.id;
+    if(have.has(ref)){dups.add(n)}
+    else{have.add(ref);let x={};try{x=r.src=='tm'?await tmFull(r):await olFull(r)}catch(e){if(e.message=='badkey')throw e}
+     const cov=await saveCov(x.poster||r.poster);res[n]=mk(l,n,r,x,cov)}}
+  }catch(e){if(e.message=='badkey'){bad=1;IM.stop=1}else net++}
+  done++;upd()}};
+ await Promise.all([work(),work(),work()]);
+ const items=res.filter(Boolean);if(items.length){S.media=[...items,...S.media];save();render()}
+ const rest=L.filter((l,n)=>!res[n]&&!dups.has(n)).map(l=>l.raw);ta.value=rest.join('\n');
+ let msg='✓ Добавлено: '+items.length;if(dups.size)msg+=' · уже были: '+dups.size;
+ if(nf.length)msg+='\nНе нашлось в базе (добавлены без постера, можно дополнить вручную): '+nf.join(', ');
+ if(bad)msg+='\n⚠ TMDB не принял ключ — проверь его в ⚙.';else if(net)msg+='\n⚠ Не получилось из-за сети: '+net+'. Эти строки остались в поле, нажми «Загрузить» ещё раз.';
+ P.style.whiteSpace='pre-wrap';P.textContent=msg;IM.run=0;B.textContent='Загрузить';toast('✓ Импортировано: '+items.length)}
 
 /* ---------- действия ---------- */
 document.addEventListener('click',async e=>{const el=e.target.closest?.('[data-kx]');if(!el)return;e.stopImmediatePropagation();e.preventDefault();
@@ -219,6 +265,12 @@ document.addEventListener('click',async e=>{const el=e.target.closest?.('[data-k
  if(a=='dfv'){D.fav=!D.fav;return dchips()}
  if(a=='dpick')return pick(+p);
  if(a=='dman')return formDlg(null);
+ if(a=='dimp')return impDlg();
+ if(a=='ix'){if(IM){IM.stop=1;IM.el.remove();IM=null}return}
+ if(a=='ik'){IM.kind=p;return ichips()}
+ if(a=='iw'){IM.st=p;return ichips()}
+ if(a=='ifv'){IM.fav=!IM.fav;return ichips()}
+ if(a=='igo'){if(IM.run){IM.stop=1;return}return runImp()}
  if(a=='fx'){if(FM)FM.el.remove();FM=null;return}
  if(a=='fkk'){FM.kind=p;FM.el.querySelectorAll('[data-kx^="fkk:"]').forEach(b=>b.classList.toggle('on',b.dataset.kx=='fkk:'+p));return}
  if(a=='fpic'){FM.el.querySelector('#kf_f').click();return}
@@ -227,6 +279,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest?.('[data-k
   else{const it={id:uid(),kind:FM.kind,genres:[],rt:0,cast:[],runtime:0,seasons:0,eps:0,pages:0,cov:FM.cov||null,st:FM.st,fav:FM.fav,my:0,cm:[],prog:'',ts:Date.now(),doneAt:FM.st=='done'?ymd(new Date()):'',...o};S.media.unshift(it);c.open=it.id;c.draft=''}
   FM.el.remove();FM=null;save();render();scrollTo(0,0);return toast('✓ Сохранено')}
  if(a=='set')return setDlg();
+ if(a=='wx'){el.closest('.kdl').remove();return}
  if(a=='sx')return closeSet();
  if(a=='ssave'){const v=document.getElementById('ks_k').value.trim(),m=document.getElementById('ks_m');try{localStorage.setItem('pl_tmdb',v)}catch(x){}
   if(!v){m.textContent='Ключ удалён.';return}m.textContent='Проверяю…';try{await tm('/configuration');m.textContent='✓ Ключ работает. Можно искать фильмы и сериалы.';if(D)paintRes()}catch(x){m.textContent=x.message=='badkey'?'⚠ TMDB не принял ключ. Проверь, что скопировал целиком.':'Не удалось проверить (нет интернета?). Ключ сохранён.'}return}
@@ -246,6 +299,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest?.('[data-k
  else if(a=='cadd'){const v=(document.getElementById('kd_c').value||'').trim();if(!v)return toast('⚠ Напиши комментарий');(m.cm=m.cm||[]).push({id:uid(),t:v,ts:Date.now()});c.draft=''}
  else if(a=='cdel'){m.cm=(m.cm||[]).filter(x=>x.id!=p)}
  else if(a=='edit')return formDlg(m);
+ else if(a=='where')return whereDlg(m);
  else if(a=='del'){if(!await ask('Удалить «'+m.t+'» из коллекции?'))return;S.media=S.media.filter(x=>x.id!=m.id);c.open=null}
  save();render()},true);
 
