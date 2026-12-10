@@ -6,7 +6,7 @@
 S.media=S.media||[];
 const F=(...a)=>(window.CapacitorWebFetch||window.fetch).apply(window,a);
 /* ↓↓↓ ВСТАВЬ СВОЙ КЛЮЧ TMDB МЕЖДУ КАВЫЧКАМИ (тогда вводить его в приложении не нужно) ↓↓↓ */
-const BUILTIN='';
+const BUILTIN='eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJlNmEyYzUzZTM5MjIxYTM1NWFhOGQ3NjgwMWJkMGEwZCIsIm5iZiI6MTc5Njc5ODg1OC44MzEsInN1YiI6IjZiMThmOThhY2VkMTRlODQ5ZjI3OGExOSIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.Qa-Cjr87jAfXlMHl2_RIIiv6ADQmdnmeGo1aOD7t_Zg';
 const KEY=()=>{let k='';try{k=(localStorage.getItem('pl_tmdb')||'').trim()}catch(e){}return k||BUILTIN};
 const KN={f:['Фильм','🎬','Фильмы'],s:['Сериал','📺','Сериалы'],b:['Книга','📖','Книги']};
 const MS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
